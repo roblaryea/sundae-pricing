@@ -1,0 +1,902 @@
+{
+  "en": {
+    "segment": "By Segment",
+    "role": "By Role",
+    "crew": [
+      "Scheduling",
+      "Time & Attendance",
+      "Payroll",
+      "People & HR",
+      "People Intelligence",
+      "Tasks and checklists",
+      "Digital logbook and shift handover",
+      "Tip workflows"
+    ],
+    "segments": [
+      "Multi-location Groups",
+      "Franchises",
+      "Cloud Kitchens",
+      "Enterprise Hospitality Groups"
+    ],
+    "roles": [
+      "Operations Leaders",
+      "Finance & FP&A Teams",
+      "Marketing Teams",
+      "C-Suite & Owners",
+      "Data & Technology Teams",
+      "People & HR Teams"
+    ],
+    "resources": [
+      "Product walkthroughs",
+      "Blog",
+      "Guidance",
+      "Sundae in practice",
+      "FAQ",
+      "Free Tools & Calculators"
+    ]
+  },
+  "ar": {
+    "segment": "حسب الفئة",
+    "role": "حسب الدور",
+    "crew": [
+      "الجدولة",
+      "الوقت والحضور",
+      "الرواتب",
+      "الموظفون والموارد البشرية",
+      "People Intelligence",
+      "المهام وقوائم التحقق",
+      "دفتر السجل الرقمي وتسليم الشفت",
+      "سير عمل الإكراميات"
+    ],
+    "segments": [
+      "مجموعات متعددة المواقع",
+      "الامتيازات التجارية",
+      "المطابخ السحابية",
+      "مجموعات الضيافة الكبيرة"
+    ],
+    "roles": [
+      "قادة العمليات",
+      "فرق المالية والتخطيط",
+      "فرق التسويق",
+      "الإدارة التنفيذية والمالكون",
+      "فرق البيانات والتقنية",
+      "فرق الأفراد والموارد البشرية"
+    ],
+    "resources": [
+      "جولات في المنتج",
+      "المدونة",
+      "إرشادات",
+      "Sundae في التطبيق",
+      "الأسئلة الشائعة",
+      "أدوات وحاسبات مجانية"
+    ]
+  },
+  "fr": {
+    "segment": "Par segment",
+    "role": "Par rôle",
+    "crew": [
+      "Planning",
+      "Temps & présence",
+      "Paie",
+      "Personnel & RH",
+      "People Intelligence",
+      "Tâches et listes de contrôle",
+      "Carnet numérique et transmission de service",
+      "Flux de gestion des pourboires"
+    ],
+    "segments": [
+      "Groupes multi-sites",
+      "Franchises",
+      "Dark kitchens",
+      "Groupes hôteliers enterprise"
+    ],
+    "roles": [
+      "Responsables opérations",
+      "Équipes finance et FP&A",
+      "Équipes marketing",
+      "Direction et propriétaires",
+      "Équipes data et technologie",
+      "Équipes RH"
+    ],
+    "resources": [
+      "Démonstrations du produit",
+      "Blog",
+      "Guides pratiques",
+      "Sundae en pratique",
+      "FAQ",
+      "Outils et calculateurs gratuits"
+    ]
+  },
+  "es": {
+    "segment": "Por segmento",
+    "role": "Por rol",
+    "crew": [
+      "Horarios",
+      "Control horario",
+      "Nóminas",
+      "Personal y RR. HH.",
+      "People Intelligence",
+      "Tareas y listas de verificación",
+      "Libro de registro digital y traspaso de turno",
+      "Flujos de trabajo de propinas"
+    ],
+    "segments": [
+      "Restaurantes multilocal",
+      "Franquicias",
+      "Cocinas fantasma",
+      "Grupos de hospitality enterprise"
+    ],
+    "roles": [
+      "Líderes de operaciones",
+      "Equipos de finanzas y FP&A",
+      "Equipos de marketing",
+      "Dirección y propietarios",
+      "Equipos de datos y tecnología",
+      "Equipos de personas y RR. HH."
+    ],
+    "resources": [
+      "Recorridos del producto",
+      "Blog",
+      "Orientación",
+      "Sundae en la práctica",
+      "Preguntas frecuentes",
+      "Herramientas y calculadoras gratis"
+    ]
+  },
+  "de": {
+    "segment": "Nach Segment",
+    "role": "Nach Rolle",
+    "crew": [
+      "Dienstplanung",
+      "Zeiterfassung",
+      "Lohnabrechnung",
+      "Personal & HR",
+      "People Intelligence",
+      "Aufgaben und Checklisten",
+      "Digitales Logbuch und Schichtübergabe",
+      "Tip‑Workflows"
+    ],
+    "segments": [
+      "Gruppen mit mehreren Standorten",
+      "Franchise-Betriebe",
+      "Cloud-Küchen",
+      "Unternehmensgastronomie-Gruppen"
+    ],
+    "roles": [
+      "Betriebsleiter",
+      "Finanz- & FP&A-Teams",
+      "Marketing-Teams",
+      "C-Suite & Eigentümer",
+      "Daten- & Technologie-Teams",
+      "Personal- & HR-Teams"
+    ],
+    "resources": [
+      "Produktvorführungen",
+      "Blog",
+      "Orientierung",
+      "Sundae in der Praxis",
+      "FAQ",
+      "Kostenlose Tools & Rechner"
+    ]
+  },
+  "nl": {
+    "segment": "Per Segment",
+    "role": "Per Rol",
+    "crew": [
+      "Roosters",
+      "Tijd & aanwezigheid",
+      "Salaris",
+      "Personeel & HR",
+      "People Intelligence",
+      "Taken en checklists",
+      "Digitaal logboek en shiftoverdracht",
+      "Tip-workflows"
+    ],
+    "segments": [
+      "Multi-vestigingsgroepen",
+      "Franchises",
+      "Cloud Keukens",
+      "Enterprise Hospitality Groepen"
+    ],
+    "roles": [
+      "Operationele Leiders",
+      "Financiën & FP&A Teams",
+      "Marketingteams",
+      "C-Suite & Eigenaren",
+      "Data & Technologie Teams",
+      "Personeel & HR Teams"
+    ],
+    "resources": [
+      "Productdemonstraties",
+      "Blog",
+      "Wegwijs",
+      "Sundae in de praktijk",
+      "FAQ",
+      "Gratis Tools & Calculators"
+    ]
+  },
+  "pt": {
+    "segment": "Por Segmento",
+    "role": "Por Função",
+    "crew": [
+      "Escalas",
+      "Ponto e presença",
+      "Folha de pagamento",
+      "Pessoas e RH",
+      "People Intelligence",
+      "Tarefas e checklists",
+      "Diário digital e passagem de turno",
+      "Fluxos de trabalho de gorjetas"
+    ],
+    "segments": [
+      "Grupos multiunidade",
+      "Franquias",
+      "Cozinhas Cloud",
+      "Grupos de Hospitalidade Empresarial"
+    ],
+    "roles": [
+      "Líderes de Operações",
+      "Equipes de Finanças & FP&A",
+      "Equipes de Marketing",
+      "Executivos C-Suite & Proprietários",
+      "Equipes de Dados & Tecnologia",
+      "Equipes de Pessoas & RH"
+    ],
+    "resources": [
+      "Demonstrações do produto",
+      "Blog",
+      "Orientação",
+      "Sundae em prática",
+      "Perguntas frequentes",
+      "Ferramentas & Calculadoras Gratuitas"
+    ]
+  },
+  "hi": {
+    "segment": "सेगमेंट द्वारा",
+    "role": "भूमिका द्वारा",
+    "crew": [
+      "शेड्यूलिंग",
+      "समय और उपस्थिति",
+      "पेरोल",
+      "स्टाफ़ और HR",
+      "People Intelligence",
+      "कार्य और चेकलिस्ट",
+      "डिजिटल लॉगबुक और शिफ्ट हैंडओवर",
+      "टिप वर्कफ्लो"
+    ],
+    "segments": [
+      "मल्टी-लोकेशन ग्रुप",
+      "फ्रेंचाइजी",
+      "क्लाउड किचन",
+      "एंटरप्राइज हॉस्पिटैलिटी समूह"
+    ],
+    "roles": [
+      "संचालन नेता",
+      "वित्त और FP&A टीमें",
+      "मार्केटिंग टीमें",
+      "C-Suite और मालिक",
+      "डेटा और प्रौद्योगिकी टीमें",
+      "लोग और HR टीमें"
+    ],
+    "resources": [
+      "उत्पाद के प्रदर्शन",
+      "ब्लॉग",
+      "मार्गदर्शन",
+      "Sundae व्यवहार में",
+      "अक्सर पूछे जाने वाले प्रश्न",
+      "मुफ्त उपकरण और कैलकुलेटर"
+    ]
+  },
+  "ur": {
+    "segment": "سیکشن کے لحاظ سے",
+    "role": "کردار کے لحاظ سے",
+    "crew": [
+      "شیڈولنگ",
+      "وقت اور حاضری",
+      "تنخواہ",
+      "عملہ اور ایچ آر",
+      "People Intelligence",
+      "ٹاسکس اور چیک لسٹ",
+      "ڈیجیٹل لاگ بک اور شفٹ ہینڈ اوور",
+      "ٹیپ ورک فلو"
+    ],
+    "segments": [
+      "کئی مقامات والے گروپ",
+      "فرینچائزز",
+      "کلاؤڈ کچنز",
+      "انٹرپرائز ہاسپیٹالیٹی گروپس"
+    ],
+    "roles": [
+      "آپریشنز کے رہنما",
+      "مالی اور FP&A ٹیمیں",
+      "مارکیٹنگ ٹیمیں",
+      "C-Suite اور مالکان",
+      "ڈیٹا اور ٹیکنالوجی ٹیمیں",
+      "لوگ اور HR ٹیمیں"
+    ],
+    "resources": [
+      "پروڈکٹ کے مظاہرے",
+      "بلاگ",
+      "رہنمائی",
+      "Sundae عملی طور پر",
+      "عمومی سوالات",
+      "مفت ٹولز اور کیلکولیٹرز"
+    ]
+  },
+  "it": {
+    "segment": "Per Segmento",
+    "role": "Per Ruolo",
+    "crew": [
+      "Turni",
+      "Presenze",
+      "Buste paga",
+      "Personale e HR",
+      "People Intelligence",
+      "Attività e checklist",
+      "Registro digitale e trasferimento turno",
+      "Flussi di lavoro per le mance"
+    ],
+    "segments": [
+      "Gruppi multi-sede",
+      "Franchising",
+      "Cloud kitchen",
+      "Gruppi di Ospitalità Aziendale"
+    ],
+    "roles": [
+      "Leader delle Operazioni",
+      "Team Finanza & FP&A",
+      "Team Marketing",
+      "C-Suite & Proprietari",
+      "Team Dati & Tecnologia",
+      "Team Persone & HR"
+    ],
+    "resources": [
+      "Dimostrazioni del prodotto",
+      "Blog",
+      "Orientamento",
+      "Sundae in pratica",
+      "FAQ",
+      "Strumenti e Calcolatori Gratuiti"
+    ]
+  },
+  "pl": {
+    "segment": "Według segmentu",
+    "role": "Według roli",
+    "crew": [
+      "Grafiki",
+      "Czas i obecność",
+      "Płace",
+      "Pracownicy i HR",
+      "People Intelligence",
+      "Zadania i listy kontrolne",
+      "Dziennik cyfrowy i przekazanie zmian",
+      "Przepływy rozliczeń napiwków"
+    ],
+    "segments": [
+      "Grupy wielolokalizacyjne",
+      "Franczyzy",
+      "Kuchnie chmurowe",
+      "Grupy gościnne dla przedsiębiorstw"
+    ],
+    "roles": [
+      "Liderzy operacji",
+      "Zespoły finansowe i FP&A",
+      "Zespoły marketingowe",
+      "C-Suite i właściciele",
+      "Zespoły danych i technologii",
+      "Zespoły HR i ludzi"
+    ],
+    "resources": [
+      "Prezentacje produktu",
+      "Blog",
+      "Wskazówki",
+      "Sundae w praktyce",
+      "FAQ",
+      "Darmowe narzędzia i kalkulatory"
+    ]
+  },
+  "tr": {
+    "segment": "Segmentlere Göre",
+    "role": "Rollere Göre",
+    "crew": [
+      "Vardiya planı",
+      "Zaman ve devam",
+      "Bordro",
+      "Çalışanlar ve İK",
+      "People Intelligence",
+      "Görevler ve kontrol listeleri",
+      "Dijital kayıt defteri ve vardiya devir teslimi",
+      "Bahşiş iş akışları"
+    ],
+    "segments": [
+      "Çok şubeli gruplar",
+      "Franchiselar",
+      "Bulut Mutfakları",
+      "Kurumsal Misafirperverlik Grupları"
+    ],
+    "roles": [
+      "Operasyon Liderleri",
+      "Finans & FP&A Ekipleri",
+      "Pazarlama Ekipleri",
+      "C-Suite & Sahipler",
+      "Veri & Teknoloji Ekipleri",
+      "İnsan Kaynakları & İnsan Kaynakları Ekipleri"
+    ],
+    "resources": [
+      "Ürün tanıtımları",
+      "Blog",
+      "Rehberlik",
+      "Sundae uygulamada",
+      "SSS",
+      "Ücretsiz Araçlar & Hesaplayıcılar"
+    ]
+  },
+  "zh-Hans": {
+    "segment": "按细分",
+    "role": "按角色",
+    "crew": [
+      "排班",
+      "考勤",
+      "薪资",
+      "员工与人力资源",
+      "People Intelligence",
+      "任务与检查表",
+      "数字日志与班次交接",
+      "小费工作流"
+    ],
+    "segments": [
+      "多门店集团",
+      "特许经营",
+      "云厨房",
+      "企业酒店集团"
+    ],
+    "roles": [
+      "运营领导",
+      "财务与FP&A团队",
+      "市场团队",
+      "C级高管与所有者",
+      "数据与技术团队",
+      "人事与HR团队"
+    ],
+    "resources": [
+      "产品演示",
+      "博客",
+      "使用指引",
+      "Sundae 的实践",
+      "常见问题",
+      "免费工具与计算器"
+    ]
+  },
+  "ja": {
+    "segment": "セグメント別",
+    "role": "役割別",
+    "crew": [
+      "シフト管理",
+      "勤怠管理",
+      "給与計算",
+      "人材・人事",
+      "People Intelligence",
+      "タスクとチェックリスト",
+      "デジタルログブックとシフト引き継ぎ",
+      "チップワークフロー"
+    ],
+    "segments": [
+      "多店舗グループ",
+      "フランチャイズ",
+      "クラウドキッチン",
+      "エンタープライズホスピタリティグループ"
+    ],
+    "roles": [
+      "オペレーションリーダー",
+      "財務およびFP&Aチーム",
+      "マーケティングチーム",
+      "C-suiteおよびオーナー",
+      "データおよびテクノロジーチーム",
+      "人事およびHRチーム"
+    ],
+    "resources": [
+      "製品デモ",
+      "ブログ",
+      "ご利用ガイド",
+      "Sundaeの実践例",
+      "よくある質問",
+      "無料ツールと計算機"
+    ]
+  },
+  "ko": {
+    "segment": "세그먼트별",
+    "role": "역할별",
+    "crew": [
+      "근무 일정",
+      "근태 관리",
+      "급여",
+      "인력 및 HR",
+      "People Intelligence",
+      "업무 및 체크리스트",
+      "디지털 로그북 및 근무 인수인계",
+      "팁 워크플로우"
+    ],
+    "segments": [
+      "다점포 그룹",
+      "프랜차이즈",
+      "클라우드 키친",
+      "기업 환대 그룹"
+    ],
+    "roles": [
+      "운영 리더",
+      "재무 및 FP&A 팀",
+      "마케팅 팀",
+      "C-Suite 및 소유자",
+      "데이터 및 기술 팀",
+      "인사 및 HR 팀"
+    ],
+    "resources": [
+      "제품 시연",
+      "블로그",
+      "이용 안내",
+      "Sundae 실무",
+      "자주 묻는 질문",
+      "무료 도구 및 계산기"
+    ]
+  },
+  "id": {
+    "segment": "Berdasarkan Segmen",
+    "role": "Berdasarkan Peran",
+    "crew": [
+      "Penjadwalan",
+      "Waktu & Kehadiran",
+      "Penggajian",
+      "Karyawan & HR",
+      "People Intelligence",
+      "Tugas dan daftar periksa",
+      "Buku catatan digital dan serah terima shift",
+      "Alur kerja tip"
+    ],
+    "segments": [
+      "Grup multi-lokasi",
+      "Waralaba",
+      "Dapur Cloud",
+      "Grup Perhotelan Enterprise"
+    ],
+    "roles": [
+      "Pemimpin Operasi",
+      "Tim Keuangan & FP&A",
+      "Tim Pemasaran",
+      "C-Suite & Pemilik",
+      "Tim Data & Teknologi",
+      "Tim SDM & HR"
+    ],
+    "resources": [
+      "Demonstrasi produk",
+      "Blog",
+      "Panduan",
+      "Sundae dalam praktik",
+      "FAQ",
+      "Alat & Kalkulator Gratis"
+    ]
+  },
+  "vi": {
+    "segment": "Theo phân khúc",
+    "role": "Theo vai trò",
+    "crew": [
+      "Xếp lịch",
+      "Chấm công",
+      "Bảng lương",
+      "Nhân sự & HR",
+      "People Intelligence",
+      "Công việc và danh sách kiểm tra",
+      "Sổ trực kỹ thuật số và bàn giao ca",
+      "Quy trình tiền tip"
+    ],
+    "segments": [
+      "Tập đoàn nhiều chi nhánh",
+      "Nhượng quyền",
+      "Nhà bếp đám mây",
+      "Nhóm khách sạn doanh nghiệp"
+    ],
+    "roles": [
+      "Lãnh đạo hoạt động",
+      "Đội ngũ Tài chính & FP&A",
+      "Đội ngũ Marketing",
+      "C-Suite & Chủ sở hữu",
+      "Đội ngũ Dữ liệu & Công nghệ",
+      "Đội ngũ Nhân sự & HR"
+    ],
+    "resources": [
+      "Video giới thiệu sản phẩm",
+      "Blog",
+      "Hướng dẫn",
+      "Sundae trong thực hành",
+      "Câu hỏi thường gặp",
+      "Công cụ & Máy tính miễn phí"
+    ]
+  },
+  "ro": {
+    "segment": "Pe segmente",
+    "role": "Pe roluri",
+    "crew": [
+      "Programări",
+      "Pontaj și prezență",
+      "Salarizare",
+      "Personal și HR",
+      "People Intelligence",
+      "Sarcini și liste de verificare",
+      "Jurnal digital și predare de schimb",
+      "Fluxuri pentru bacșisuri"
+    ],
+    "segments": [
+      "Grupuri multi-locație",
+      "Francize",
+      "Bucătării cloud",
+      "Grupuri de ospitalitate de întreprindere"
+    ],
+    "roles": [
+      "Lideri de operațiuni",
+      "Echipe financiare & FP&A",
+      "Echipe de marketing",
+      "Executivi C-Suite & Proprietari",
+      "Echipe de date & tehnologie",
+      "Echipe de resurse umane & oameni"
+    ],
+    "resources": [
+      "Demonstrații de produs",
+      "Blog",
+      "Îndrumare",
+      "Sundae în practică",
+      "Întrebări frecvente",
+      "Instrumente și calculatoare gratuite"
+    ]
+  },
+  "sv": {
+    "segment": "Efter segment",
+    "role": "Efter roll",
+    "crew": [
+      "Schemaläggning",
+      "Tid och närvaro",
+      "Lön",
+      "Personal och HR",
+      "People Intelligence",
+      "Uppgifter och checklistor",
+      "Digital loggbok och skiftsöverlämning",
+      "Driftflöden för dricks"
+    ],
+    "segments": [
+      "Flerenhetsgrupper",
+      "Franchiser",
+      "Molnkök",
+      "Företagsgästfrihetsgrupper"
+    ],
+    "roles": [
+      "Operationsledare",
+      "Finans- & FP&A-team",
+      "Marknadsföringsteam",
+      "C-suite & ägare",
+      "Data- & teknikteam",
+      "Personal- & HR-team"
+    ],
+    "resources": [
+      "Produktgenomgångar",
+      "Blogg",
+      "Vägledning",
+      "Sundae i praktiken",
+      "Vanliga frågor",
+      "Gratis verktyg & kalkylatorer"
+    ]
+  },
+  "bn": {
+    "segment": "সেগমেন্ট অনুযায়ী",
+    "role": "ভূমিকা অনুযায়ী",
+    "crew": [
+      "শিডিউলিং",
+      "সময় ও উপস্থিতি",
+      "পেরোল",
+      "কর্মী ও HR",
+      "People Intelligence",
+      "কাজ ও চেকলিস্ট",
+      "ডিজিটাল লগবুক ও শিফট হ্যান্ডওভার",
+      "টিপ ওয়ার্কফ্লো"
+    ],
+    "segments": [
+      "মাল্টি-লোকেশন গ্রুপ",
+      "ফ্র্যাঞ্চাইজ",
+      "ক্লাউড কিচেন",
+      "এন্টারপ্রাইজ হসপিটালিটি গ্রুপ"
+    ],
+    "roles": [
+      "অপারেশন নেতৃবৃন্দ",
+      "ফাইন্যান্স ও FP&A টিম",
+      "মার্কেটিং টিম",
+      "C-Suite ও মালিকরা",
+      "ডেটা ও প্রযুক্তি টিম",
+      "মানুষ ও HR টিম"
+    ],
+    "resources": [
+      "পণ্যের প্রদর্শন",
+      "ব্লগ",
+      "দিকনির্দেশনা",
+      "Sundae অনুশীলনে",
+      "সাধারণ জিজ্ঞাসা",
+      "ফ্রি টুলস ও ক্যালকুলেটর"
+    ]
+  },
+  "th": {
+    "segment": "ตามกลุ่ม",
+    "role": "ตามบทบาท",
+    "crew": [
+      "การจัดตาราง",
+      "เวลาและการเข้างาน",
+      "เงินเดือน",
+      "พนักงานและ HR",
+      "People Intelligence",
+      "งานและเช็คลิสต์",
+      "สมุดบันทึกดิจิทัลและการส่งมอบหน้าที่กะ",
+      "เวิร์กโฟลว์ทิป"
+    ],
+    "segments": [
+      "กลุ่มหลายสาขา",
+      "แฟรนไชส์",
+      "ครัวคลาวด์",
+      "กลุ่มการบริการระดับองค์กร"
+    ],
+    "roles": [
+      "ผู้นำด้านการดำเนินงาน",
+      "ทีมการเงินและ FP&A",
+      "ทีมการตลาด",
+      "ผู้บริหารระดับสูงและเจ้าของ",
+      "ทีมข้อมูลและเทคโนโลยี",
+      "ทีมบุคคลและ HR"
+    ],
+    "resources": [
+      "วิดีโอสาธิตผลิตภัณฑ์",
+      "บล็อก",
+      "คำแนะนำ",
+      "Sundae ในการปฏิบัติ",
+      "คำถามที่พบบ่อย",
+      "เครื่องมือและเครื่องคิดเลขฟรี"
+    ]
+  },
+  "ms": {
+    "segment": "Mengikut Segmen",
+    "role": "Mengikut Peranan",
+    "crew": [
+      "Penjadualan",
+      "Masa & Kehadiran",
+      "Gaji",
+      "Pekerja & HR",
+      "People Intelligence",
+      "Tugas dan senarai semak",
+      "Buku log digital dan serah-tangan syif",
+      "Aliran kerja tip"
+    ],
+    "segments": [
+      "Kumpulan berbilang lokasi",
+      "Francais",
+      "Dapur Awan",
+      "Kumpulan Hospitaliti Perusahaan"
+    ],
+    "roles": [
+      "Pemimpin Operasi",
+      "Pasukan Kewangan & FP&A",
+      "Pasukan Pemasaran",
+      "C-Suite & Pemilik",
+      "Pasukan Data & Teknologi",
+      "Pasukan Sumber Manusia & HR"
+    ],
+    "resources": [
+      "Demonstrasi produk",
+      "Blog",
+      "Panduan",
+      "Sundae dalam Amalan",
+      "Soalan Lazim",
+      "Alat & Kalkulator Percuma"
+    ]
+  },
+  "az": {
+    "segment": "Seqmentə görə",
+    "role": "Vəzifəyə görə",
+    "crew": [
+      "İş qrafiki",
+      "İş vaxtı və davamiyyət",
+      "Əməkhaqqı",
+      "İşçilər və insan resursları",
+      "İşçi analitikası",
+      "Tapşırıqlar və yoxlama siyahıları",
+      "Rəqəmsal jurnal və növbə təhvili",
+      "Bəxşişlərin idarə edilməsi"
+    ],
+    "segments": [
+      "Çoxfiliallı qruplar",
+      "Françayzinqlər",
+      "Bulud mətbəxləri",
+      "İri qonaqpərvərlik qrupları"
+    ],
+    "roles": [
+      "Əməliyyat rəhbərləri",
+      "Maliyyə və planlaşdırma komandaları",
+      "Marketinq komandaları",
+      "Rəhbərlər və sahibkarlar",
+      "Məlumat və texnologiya komandaları",
+      "İnsan resursları komandaları"
+    ],
+    "resources": [
+      "Məhsul nümayişləri",
+      "Bloq",
+      "Təlimatlar",
+      "Sundae praktikada",
+      "Tez-tez verilən suallar",
+      "Pulsuz alətlər və kalkulyatorlar"
+    ]
+  },
+  "ru": {
+    "segment": "По сегменту",
+    "role": "По роли",
+    "crew": [
+      "Графики смен",
+      "Учёт рабочего времени",
+      "Расчёт зарплаты",
+      "Кадры и HR",
+      "Аналитика персонала",
+      "Задачи и чек-листы",
+      "Электронный журнал и передача смены",
+      "Управление чаевыми"
+    ],
+    "segments": [
+      "Сети заведений",
+      "Франшизы",
+      "Облачные кухни",
+      "Крупные гостиничные и ресторанные группы"
+    ],
+    "roles": [
+      "Операционные директора",
+      "Финансы и планирование",
+      "Маркетинг",
+      "Руководители и владельцы",
+      "Данные и технологии",
+      "HR-команды"
+    ],
+    "resources": [
+      "Обзор продукта",
+      "Блог",
+      "Руководства",
+      "Sundae на практике",
+      "Частые вопросы",
+      "Бесплатные инструменты и калькуляторы"
+    ]
+  },
+  "pap": {
+    "segment": "Pa segmento",
+    "role": "Pa ròl",
+    "crew": [
+      "Planifikashon di turno",
+      "Ora i asistensia",
+      "Pago di salario",
+      "Personal i RH",
+      "Análisis di personal",
+      "Tarea i lista di kontrol",
+      "Diario digital i entrega di turno",
+      "Maneho di propina"
+    ],
+    "segments": [
+      "Gruponan ku varios lokalidat",
+      "Frankisia",
+      "Kushinanan pa entrega",
+      "Gruponan grandi di ospitalidat"
+    ],
+    "roles": [
+      "Lídernan di operashon",
+      "Ekipo di finansa i planifikashon",
+      "Ekipo di marketing",
+      "Direktor i doño",
+      "Ekipo di dato i teknologia",
+      "Ekipo di personal i RH"
+    ],
+    "resources": [
+      "Demostrashon di produkto",
+      "Blog",
+      "Guia",
+      "Sundae den práktika",
+      "Pregunta frekuente",
+      "Herment i kalkuladó grátis"
+    ]
+  }
+}

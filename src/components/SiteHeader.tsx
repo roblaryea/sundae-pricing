@@ -8,7 +8,8 @@ import { ThemeToggle } from './shared/ThemeToggle';
 import { getMarketingUrl } from '../config/legal';
 import { localeNames, supportedLocales, useLocale, type PricingLocale } from '../contexts/LocaleContext';
 import { siteAccessibilityCopy } from '../lib/siteAccessibilityCopy';
-import { siteNavLabels, siteNavLinks } from '../lib/siteNavLabels';
+import { SiteNavigation } from './SiteNavigation';
+import { siteNavLabels } from '../lib/siteNavLabels';
 import { useBuyerFormatting } from '../hooks/useBuyerQuote';
 import { trackPricingEvent } from '../lib/analytics';
 import { demoUrl } from '../lib/pricingLinks';
@@ -58,21 +59,6 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  const navLinks = (mobile = false) => siteNavLinks.map((link) => {
-    const className = mobile
-      ? 'block border-b border-sundae-muted/20 py-4 text-xl font-medium text-sundae-text hover:text-sundae-accent transition-colors'
-      : 'text-sm font-medium text-sundae-muted hover:text-sundae-text transition-colors whitespace-nowrap';
-    return 'pricing' in link ? (
-      <Link key={link.key} to="/" aria-current={isSimulator ? 'location' : 'page'} className={className} onClick={() => setMenuOpen(false)}>
-        {labels[link.key]}
-      </Link>
-    ) : (
-      <a key={link.key} href={getMarketingUrl(link.path, locale)} className={className} onClick={() => setMenuOpen(false)}>
-        {labels[link.key]}
-      </a>
-    );
-  });
-
   const languageControl = (
     <label className="relative inline-flex items-center">
       <span className="sr-only">{chromeCopy.language}</span>
@@ -94,7 +80,7 @@ export function SiteHeader() {
       <div aria-hidden className="absolute inset-0 bg-sundae-dark/95 backdrop-blur-md" />
       <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <a href={getMarketingUrl('/', locale)} aria-label={chromeCopy.home} className="shrink-0"><Logo size="md" /></a>
-        <nav aria-label={labels.openMenu} data-site-navigation="desktop" className="hidden xl:flex items-center gap-5">{navLinks()}</nav>
+        <SiteNavigation isSimulator={isSimulator} close={() => setMenuOpen(false)} />
         <div className="hidden xl:flex items-center gap-3">
           {languageControl}
           <ThemeToggle />
@@ -126,7 +112,7 @@ export function SiteHeader() {
             <a href={getMarketingUrl('/', locale)} aria-label={chromeCopy.home}><Logo size="md" /></a>
             <button type="button" autoFocus onClick={() => setMenuOpen(false)} aria-label={labels.closeMenu} className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-sundae-surface-hover"><X aria-hidden size={24} /></button>
           </div>
-          <nav aria-label={labels.openMenu} data-site-navigation="mobile" className="py-5">{navLinks(true)}</nav>
+          <SiteNavigation mobile key={String(menuOpen)} isSimulator={isSimulator} close={() => setMenuOpen(false)} />
           <a href={getMarketingUrl('/about', locale)} className="py-3 text-sm text-sundae-muted hover:text-sundae-text">{labels.about}</a>
           <div className="mt-auto border-t border-sundae-muted/20 pt-6">
             <div className="mb-5 flex items-center gap-4">{languageControl}<ThemeToggle /></div>

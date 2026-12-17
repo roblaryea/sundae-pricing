@@ -86,7 +86,15 @@ async function menu(page, row, shot) {
     const drawer = page.getByRole('dialog');
     await expect(drawer.getByRole('link', {name:'Pricing',exact:true})).toBeVisible();
     await shot('drawer');
-  } else if (!pricing) {
+    for (const name of ['Products','Solutions','Resources']) {
+      const toggle = drawer.getByRole('button',{name,exact:true});
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded','true');
+      await shot('drawer-' + name);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded','false');
+    }
+  } else {
     const desktop = page.locator('[data-site-navigation="desktop"]');
     for (const label of ['Products', 'Solutions', 'Resources']) {
       const button = desktop.getByRole('button', {name:label,exact:true});
@@ -99,8 +107,7 @@ async function menu(page, row, shot) {
       await page.keyboard.press('Escape');
       await expect(button).toHaveAttribute('aria-expanded','false');
     }
-  } else {
-    await expect(page.locator('[data-site-navigation="desktop"]').getByRole('link',{name:'Pricing',exact:true})).toBeVisible();
+    await expect(desktop.getByRole('link',{name:'Pricing',exact:true})).toBeVisible();
   }
   const other = row.theme === 'light' ? 'dark' : 'light';
   await themeSwitch(page,other).click();

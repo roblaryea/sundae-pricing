@@ -312,3 +312,43 @@ for (const mobile of [true, false]) for (const theme of ['light', 'dark']) {
     assert.ok(!url('.mobile-demo').searchParams.has('cfg'))
   })
 }
+
+for (const mobile of [true,false]) test(`${mobile ? 'Drawer' : 'Desktop'} navigation • overview links, keyboard order, dismissal and RTL`, async t => {
+  const { w, doc, get, wait, click, select, locations, text, url } = await visit(t,{mobile,theme:mobile?'light':'dark'})
+  await wait(locationInput)
+  await locations(5)
+  const before = text(total)
+  if (mobile) await click('[aria-controls="pricing-site-menu"]')
+  const nav = '[data-site-navigation="' + (mobile ? 'mobile' : 'desktop') + '"]'
+  const group = key => nav + ' [data-menu="' + key + '"]'
+  const trigger = key => group(key) + ' > button'
+  const press = async (element,key) => {
+    element.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
+    await delay(35)
+  }
+  for (const [key,overview,child] of [['products','/product','/crew/payroll'],['solutions','/solutions','/solutions/hr-teams'],['resources','/resources','/resources/product-walkthroughs']]) {
+    const opener = get(trigger(key))
+    opener.focus()
+    await press(opener,'ArrowDown')
+    assert.equal(opener.getAttribute('aria-expanded'),'true')
+    assert.equal(doc.activeElement,get(group(key)+' .price-overview'))
+    assert.equal(url(group(key)+' .price-overview').pathname,overview)
+    assert.ok(get(group(key)+' a[href$="'+child+'"]'))
+    await press(doc.activeElement,'ArrowUp')
+    assert.equal(doc.activeElement,[...get(group(key)).querySelectorAll('a')].at(-1))
+    await press(doc.activeElement,'Escape')
+    assert.equal(doc.activeElement,opener)
+    assert.equal(opener.getAttribute('aria-expanded'),'false')
+  }
+  await click(trigger('products'))
+  await click(trigger('solutions'))
+  assert.equal(get(trigger('products')).getAttribute('aria-expanded'),'false')
+  assert.equal(get(trigger('solutions')).getAttribute('aria-expanded'),'true')
+  await select(mobile?'#pricing-site-menu select':'header select','ar')
+  await click(trigger('resources'))
+  assert.equal(url(group('resources')+' .price-overview').pathname,'/ar/resources')
+  await press(get(trigger('resources')),'ArrowRight')
+  assert.equal(doc.activeElement,get(nav+' > a[href$="/ar/why-sundae"]'))
+  await select(mobile?'#pricing-site-menu select':'header select','en')
+  assert.equal(text(total),before)
+})

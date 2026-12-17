@@ -178,6 +178,11 @@ async function check(job) {
     }, {path,theme});
     const file = [width,theme,path === '/' ? 'home' : path.slice(1).replaceAll('/','_')].join('-');
     const shot = async label => {
+      // Wait for finite entrance transitions, including JS-driven menu fades.
+      await page.evaluate(async () => {
+        const finite = document.getAnimations().filter(a => (a.effect?.getComputedTiming().endTime ?? Infinity) < 1000);
+        await Promise.allSettled(finite.map(a => a.finished));
+      });
       const name = file + '-' + label + '.jpg';
       await page.screenshot({path:join(out,name),type:'jpeg',quality:82,timeout:12000});
       row.images.push(name);
@@ -189,7 +194,19 @@ async function check(job) {
       await expect(page.locator('h1:visible').first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await hasTheme(page,theme);
-      if (pricing && path === '/') await expect(page.getByTestId('location-count')).toBeEnabled({timeout:20000});
+      if (pricing && path === '/') {
+        await expect(page.getByTestId('location-count')).toBeEnabled({timeout:20000});
+        if (width < 600) {
+          const plan = page.locator('.estimate .estimate-name');
+          await expect(plan).toBeVisible();
+          const lines = await plan.evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+          assert(lines <= 2.1, 'Plan name wraps to ' + lines.toFixed(1) + ' lines');
+        }
+      }
+      if (pricing && path === '/simulator') {
+        await expect(page.getByTestId('step-region')).toBeVisible({timeout:20000});
+        await expect(page.getByTestId('location-count')).toBeEnabled();
+      }
       if (path === '/') {
         const banner = dialog(page);
         await expect(banner).toBeVisible();
@@ -223,6 +240,20 @@ async function check(job) {
       if (path === '/') {
         await menu(page,row,shot);
         if (pricing) await pricingFlow(page,row,shot);
+      }
+      if (pricing && path === '/simulator') {
+        const steps = page.locator('.buyer-progress button');
+        await expect(steps).toHaveCount(3);
+        const input = page.getByTestId('location-count');
+        await input.fill('5');
+        await input.press('Tab');
+        for (const [i,label] of [[1,'refine'],[2,'review'],[0,'restored']]) {
+          await steps.nth(i).click();
+          await expect(steps.nth(i)).toHaveAttribute('aria-current','step');
+          if (i === 2) await expect(page.getByTestId('basket-total')).toContainText(/\d/);
+          if (i === 0) await expect(input).toHaveValue('5');
+          await shot(label);
+        }
       }
       if (opts.all || path === '/') {
         for (const fraction of [0.5,1]) {

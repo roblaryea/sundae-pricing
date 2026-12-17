@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      VITE_PRICING_CATALOG_URL: 'http://127.0.0.1:4173'
+      VITE_REQUIRE_LIVE_PRICING: 'true'
     steps:
       - uses: actions/checkout@v7
         with:

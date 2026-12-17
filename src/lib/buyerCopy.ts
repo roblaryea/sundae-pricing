@@ -4,7 +4,7 @@ import { generatedPricingMessages } from './generatedPricingLocalePacks';
 import { generatedAuxiliaryLocalePacks } from './generatedAuxiliaryLocalePacks';
 import { getQuoteSummaryCopy } from './quoteSummaryCopy';
 const en = {
-  title: 'Pricing that fits your business.', subtitle: 'Choose Core, Crew or both. Enter your location count to compare monthly totals.',
+  title: 'Pricing that fits your business.', subtitle: 'Choose what you need. See your price. Refine when you’re ready.',
   choose: 'Choose your plan', refine: 'Refine your needs', review: 'Review your estimate',
   need: 'What do you need?', core: 'Understand performance', crew: 'Run your workforce', both: 'Bring it together',
   coreHint: 'Revenue, costs and decisions', crewHint: 'Scheduling, time and people', bothHint: 'Core intelligence + Crew operations',

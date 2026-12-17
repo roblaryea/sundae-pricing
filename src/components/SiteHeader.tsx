@@ -11,6 +11,9 @@ import { siteAccessibilityCopy } from '../lib/siteAccessibilityCopy';
 import { siteNavLabels, siteNavLinks } from '../lib/siteNavLabels';
 import { useBuyerFormatting } from '../hooks/useBuyerQuote';
 import { trackPricingEvent } from '../lib/analytics';
+import { demoUrl } from '../lib/pricingLinks';
+import { useBuyerConfiguration } from '../hooks/useBuyerQuote';
+import { calculateBasketQuote } from '../lib/basketQuote';
 import { focusLocationInput } from '../lib/locationInput';
 
 export function SiteHeader() {
@@ -20,6 +23,9 @@ export function SiteHeader() {
   const navigate = useNavigate();
   const { copy, reviewCopy } = useBuyerFormatting();
   const isSimulator = location.pathname === '/simulator';
+  const { config, live } = useBuyerConfiguration();
+  const canShare = locationsConfirmed && (!live.required || live.status === 'ready') && !calculateBasketQuote(config).needsCrewSelection;
+  const demo = canShare ? demoUrl(config, locale) : getMarketingUrl('/demo', locale);
   const chromeCopy = siteAccessibilityCopy[locale];
   const labels = siteNavLabels[locale];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,7 +63,7 @@ export function SiteHeader() {
       ? 'block border-b border-sundae-muted/20 py-4 text-xl font-medium text-sundae-text hover:text-sundae-accent transition-colors'
       : 'text-sm font-medium text-sundae-muted hover:text-sundae-text transition-colors whitespace-nowrap';
     return 'pricing' in link ? (
-      <Link key={link.key} to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className={className} onClick={() => setMenuOpen(false)}>
+      <Link key={link.key} to="/" aria-current={isSimulator ? 'location' : 'page'} className={className} onClick={() => setMenuOpen(false)}>
         {labels[link.key]}
       </Link>
     ) : (
@@ -83,7 +89,7 @@ export function SiteHeader() {
   );
 
   return (
-    <header ref={headerRef} onClickCapture={rememberPricingStepForReturn} className="sticky top-0 z-50 border-b border-sundae-muted/20">
+    <header ref={headerRef} onClickCapture={rememberPricingStepForReturn} className="pricing-header sticky top-0 z-50 border-b border-sundae-muted/20">
       {/* Keep backdrop-filter off the header containing the mobile dialog. */}
       <div aria-hidden className="absolute inset-0 bg-sundae-dark/95 backdrop-blur-md" />
       <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -93,8 +99,9 @@ export function SiteHeader() {
           {languageControl}
           <ThemeToggle />
           <a href={getMarketingUrl('/sign-in', locale)} className="rounded-xl border border-sundae-muted/25 px-4 py-3 text-sm text-sundae-text hover:bg-sundae-surface-hover transition-colors whitespace-nowrap">{labels.signIn}</a>
-          <a href={getMarketingUrl('/demo', locale)} className="inline-flex rounded-xl bg-gradient-primary px-4 py-3 text-sm font-semibold text-white whitespace-nowrap">{labels.bookDemo}</a>
+          <a href={demo} className="inline-flex rounded-xl bg-gradient-primary px-4 py-3 text-sm font-semibold text-white whitespace-nowrap">{labels.bookDemo}</a>
         </div>
+        <a href={demo} className="mobile-demo xl:hidden">{labels.bookDemo}</a>
         <button type="button" onClick={() => setMenuOpen(true)} aria-label={labels.openMenu} aria-expanded={menuOpen} aria-controls="pricing-site-menu" className="xl:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-sundae-text hover:bg-sundae-surface-hover focus-visible:outline-2 focus-visible:outline-sundae-accent"><Menu aria-hidden size={23} /></button>
       </div>
 
@@ -125,7 +132,7 @@ export function SiteHeader() {
             <div className="mb-5 flex items-center gap-4">{languageControl}<ThemeToggle /></div>
             <div className="grid grid-cols-2 gap-3">
               <a href={getMarketingUrl('/sign-in', locale)} className="rounded-xl border border-sundae-muted/25 px-3 py-3 text-center text-sm font-medium">{labels.signIn}</a>
-              <a href={getMarketingUrl('/demo', locale)} className="rounded-xl bg-gradient-primary px-3 py-3 text-center text-sm font-semibold text-white">{labels.bookDemo}</a>
+              <a href={demo} className="rounded-xl bg-gradient-primary px-3 py-3 text-center text-sm font-semibold text-white">{labels.bookDemo}</a>
             </div>
           </div>
         </div>

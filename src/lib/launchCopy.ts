@@ -35,13 +35,17 @@ export function launchCopy(locale:PricingLocale) {
     format.format(['10','١٠','১০'].includes(n) ? terms.standardSites : terms.approvedMaxSites));
   return {title,offer:localizedOffer,signing,months,rollout,total,monthly};
 }
-export function launchRows(launch:NonNullable<BasketQuote['launch']>, locale:PricingLocale, sites:string, perMonth:string, money:(n:number)=>string) {
+const paidStart:Record<PricingLocale,string> = {
+  en:'Month 4 if you continue',ar:'الشهر الرابع عند الاستمرار',fr:'Mois 4 si vous continuez',de:'Monat 4 bei Fortsetzung',es:'Mes 4 si continúas',nl:'Maand 4 als je doorgaat',pt:'Mês 4 se continuar',it:'Mese 4 se continui',pl:'Miesiąc 4 przy kontynuacji',tr:'Devam ederseniz 4. ay','zh-Hans':'如继续订阅，第4个月',ja:'継続する場合の4か月目',ko:'계속 이용 시 4개월 차',id:'Bulan ke-4 jika dilanjutkan',vi:'Tháng thứ 4 nếu tiếp tục',ro:'Luna 4 dacă continui',sv:'Månad 4 om du fortsätter',ms:'Bulan ke-4 jika diteruskan',ru:'4-й месяц при продолжении',az:'Davam etsəniz 4-cü ay',pap:'Luna 4 si bo sigui',hi:'जारी रखने पर चौथा महीना',ur:'جاری رکھنے پر چوتھا مہینہ',bn:'চালিয়ে গেলে চতুর্থ মাস',th:'เดือนที่ 4 หากใช้ต่อ',
+};
+export function launchRows(launch:NonNullable<BasketQuote['launch']>, locale:PricingLocale, sites:string, perMonth:string, money:(n:number)=>string, payment:string, amount:number, workforceUnknown:boolean) {
   const t = launchCopy(locale);
   const floor = launch.staffUnknown ? '≥ ' : '';
   return [
     [t.signing+' · '+sites+' × '+launch.initial, money(launch.signing)],
     [t.months,floor+money(launch.monthly)+perMonth],
     ...(launch.rollout ? [[t.rollout,money(launch.rollout)]] : []),
+    [paidStart[locale]+' · '+payment,(workforceUnknown?'≥ ':'')+money(amount)],
     [t.total,floor+money(launch.total)],
   ];
 }

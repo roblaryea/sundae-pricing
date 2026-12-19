@@ -386,14 +386,14 @@ export function EnterprisePanel() {
   return <div className="enterprise-panel"><div><h2>{copy.enterprise}</h2><p>{body}</p></div><a className="pricing-primary" href={demoUrl(config,locale)} onClick={() => trackPricingEvent('proposal_clicked')}>{messages.overview.contactSales}<ArrowRight size={16}/></a></div>;
 }
 function LaunchBreakdown() {
-  const { quote } = useBuyerQuote();
+  const { quote, config } = useBuyerQuote();
   const { locale, money, copy, messages } = useBuyerFormatting();
   if (!quote.launch) return null;
   const t = launchCopy(locale);
   return <section className="launch-summary" data-testid="launch-summary">
     <h3>{t.title}</h3>
     <p className="pricing-caption">{t.offer}</p>
-    {launchRows(quote.launch,locale,copy.bands,messages.overview.perMonth,money).map(([label,value]) =>
+    {launchRows(quote.launch,locale,copy.bands,messages.overview.perMonth,money,getBuyerClarityCopy(locale).payments[config.billingCycle],quote.paymentAmount,quote.workforceUnknown).map(([label,value]) =>
       <div key={label}><span>{label}</span><bdi>{value}</bdi></div>)}
     {quote.launch.staffUnknown && <p className="pricing-caption">{copy.overage} · {copy.scoped}</p>}
     {quote.launch.credits !== null && <p className="pricing-caption">{t.months} · {messages.overview.aiCredits} · {quote.launch.credits.toLocaleString(locale)}{messages.overview.perMonth}</p>}

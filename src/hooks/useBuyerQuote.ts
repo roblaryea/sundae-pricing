@@ -30,5 +30,5 @@ export function useBuyerQuote() {
 }
 export function useBuyerFormatting() {
   const { locale, messages } = useLocale();
-  return { locale, messages, copy: getBuyerCopy(locale), journey: getBuyerJourneyCopy(locale), reviewCopy: buyerReviewCopy[locale], money: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n), cardMoney: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n) };
+  return { locale, messages, copy: getBuyerCopy(locale), journey: getBuyerJourneyCopy(locale), reviewCopy: buyerReviewCopy[locale], money: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n) };
 }

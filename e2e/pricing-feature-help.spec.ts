@@ -1,9 +1,10 @@
+import { chooseLanguage } from './language';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { supportedLocales } from '../src/lib/locales';
 import { featureHelpLabels, englishFeatureHelp, featureHelpExtras } from '../src/lib/featureHelpCopy';
-const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-v1.8.2.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json', import.meta.url), 'utf8'));
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/pricing/catalog/active*', route => route.fulfill({json:fixture}));
   await page.addInitScript(() => localStorage.setItem('sundae_cookie_consent','declined'));
@@ -20,7 +21,7 @@ async function insideViewport(page: Page) {
 }
 
 test('hover help is readable, hoverable, dismissible and independent of card selection', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await help(page,'inventory').hover();
   await expect(tooltip(page)).toContainText(englishFeatureHelp.inventory);
   await tooltip(page).hover();
@@ -38,7 +39,7 @@ test('hover help is readable, hoverable, dismissible and independent of card sel
 });
 
 test('keyboard help has a description, Escape closes it and plan selection still works', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await help(page,'profit').focus();
   await expect(tooltip(page)).toContainText(englishFeatureHelp.profit);
   await expect(help(page,'profit')).toHaveAccessibleName('About Profit Intelligence');
@@ -57,7 +58,7 @@ test('keyboard help has a description, Escape closes it and plan selection still
 });
 
 test('comparison, Crew assembly and specialist help explain capabilities without adding charges', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('plan-comparison-details').locator('summary').click();
   await page.locator('.comparison-desktop').getByRole('button',{name:'About Guest CRM Intelligence'}).click();
   await expect(tooltip(page)).toContainText(englishFeatureHelp.guest_crm);
@@ -87,8 +88,8 @@ test('comparison, Crew assembly and specialist help explain capabilities without
 
 for (const locale of ['en','ar'] as const) {
   test(`mobile ${locale} tap help stays within the viewport and passes axe`, async ({page}) => {
-    await page.setViewportSize({width:375,height:812}); await page.goto('/');
-    await page.locator('header select').selectOption(locale);
+    await page.setViewportSize({width:375,height:812}); await page.goto('/'); await page.getByTestId('location-count').fill('1');
+    await chooseLanguage(page, locale);
     await help(page,'profit').click();
     await expect(tooltip(page)).toBeVisible();
     await insideViewport(page);
@@ -104,9 +105,9 @@ for (const locale of ['en','ar'] as const) {
 }
 
 test('help uses the selected language in all site locales', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   for (const locale of supportedLocales) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     await help(page,'profit').click();
     const text=await tooltip(page).innerText();
     expect(text.length).toBeGreaterThan(30);
@@ -121,7 +122,7 @@ test('help uses the selected language in all site locales', async ({page}) => {
 });
 
 test('business icons match onboarding and selection remains optional and keyboard operable', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
   const choices = {single_brand:'store',multi_brand:'building2',franchise:'building2',hotel_fb:'hotel',cloud_kitchen:'truck',catering:'party-popper',production:'factory'};
   for (const [id,icon] of Object.entries(choices)) {
@@ -141,12 +142,13 @@ test('business icons match onboarding and selection remains optional and keyboar
 
 
 test('mobile theme thumb stays inside its track in English, Arabic and Urdu', async ({page}) => {
-  await page.setViewportSize({width:375,height:812}); await page.goto('/');
-  const toggle=page.getByTestId('theme-toggle');
-  const thumb=page.getByTestId('theme-thumb');
+  await page.setViewportSize({width:375,height:812}); await page.goto('/'); await page.getByTestId('location-count').fill('1');
+  const toggle=page.locator('#pricing-site-menu').getByTestId('theme-toggle');
+  const thumb=page.locator('#pricing-site-menu').getByTestId('theme-thumb');
   for (const locale of ['en','ar','ur']) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     for (let mode=0;mode<2;mode++) {
+      await page.locator('button[aria-controls="pricing-site-menu"]').click();
       const before=await toggle.getAttribute('aria-pressed');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
@@ -154,6 +156,7 @@ test('mobile theme thumb stays inside its track in English, Arabic and Urdu', as
         const track=await toggle.boundingBox(); const knob=await thumb.boundingBox();
         return !!track && !!knob && knob.x>=track.x && knob.x+knob.width<=track.x+track.width && knob.y>=track.y && knob.y+knob.height<=track.y+track.height;
       }).toBe(true);
+      await page.keyboard.press('Escape');
       await page.getByTestId('location-count').fill('3');
       await expect(page.getByTestId('decision-total')).toBeVisible();
     }

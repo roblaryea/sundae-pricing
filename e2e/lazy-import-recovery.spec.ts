@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test('recovers a missing lazy route module once and renders the simulator', async ({ page }) => {
+  await page.route('**/api/pricing/catalog/active*', route =>
+    route.fulfill({ path: '__tests__/fixtures/published-policy-20261010.json', contentType: 'application/json' }));
   let moduleRequests = 0;
   await page.route('**/src/pages/Simulator.tsx*', async route => {
     moduleRequests += 1;

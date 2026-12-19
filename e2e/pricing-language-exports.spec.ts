@@ -1,3 +1,4 @@
+import { chooseLanguage } from './language';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -7,7 +8,7 @@ import { getBuyerCopy } from '../src/lib/buyerCopy';
 import { getBuyerJourneyCopy } from '../src/lib/buyerJourneyCopy';
 import { getEstimatePrintLabel } from '../src/lib/basketPdf';
 import { encodePricingIntent, type PricingIntent } from '../src/lib/pricingIntent';
-const fixture=JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-v1.8.2.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json',import.meta.url),'utf8'));
 const config: PricingIntent={v:2,layer:'both',corePackage:'core_growth',locations:3,addOns:[],watchtowerModules:['events'],crewSkus:['crew_operations','crew_scheduling','crew_tna','crew_payroll'],crossIntelligence:'none',billingCycle:'annual_quarterly',operatingModels:[],employees:72,payrollCountry:'AE'};
 test.beforeEach(async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('sundae_cookie_consent','declined'));
@@ -18,7 +19,7 @@ test('location question and buyer actions follow all 25 languages without Englis
   await page.setViewportSize({width:375,height:812});
   await page.goto(`/simulator?cfg=${encodePricingIntent(config)}`);
   for(const locale of supportedLocales) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     await expect(page.getByTestId('step-region').locator('h1')).toHaveText(getBuyerCopy(locale).review);
     await expect(page.getByRole('button',{name:getEstimatePrintLabel(locale),exact:true})).toBeVisible();
     await page.getByRole('button',{name:new RegExp(getBuyerCopy(locale).choose)}).first().click();
@@ -65,7 +66,7 @@ test('open estimates refresh the published curve automatically',async({page})=>{
   let updated=false;
   await page.unroute('**/api/pricing/catalog/active*');
   await page.route('**/api/pricing/catalog/active*',r=>r.fulfill({json:updated?revised:fixture}));
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await expect(page.getByTestId('decision-total')).toContainText('$1,195');
   updated=true;
   await page.clock.fastForward(60_000);

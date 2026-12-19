@@ -185,7 +185,7 @@ function CoreComparison({ showPrices }: { showPrices: boolean }) {
 
 export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
   const { state, config, quote } = useBuyerQuote();
-  const { copy, reviewCopy, messages, locale, money, cardMoney } = useBuyerFormatting();
+  const { copy, reviewCopy, messages, locale, money } = useBuyerFormatting();
   const locationPrompt = getLocationGateCopy(locale);
   const capabilityCopy = capabilityComparisonCopy[locale];
   const [rail, setRail] = useState<'core' | 'crew'>('core');
@@ -218,8 +218,8 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
           return <article key={id} data-testid={`card-${id}`} className={`plan-card ${config.corePackage === id ? 'is-selected' : ''}`}>
             <div className="plan-top"><span className="plan-kicker">{shapeLabels[i]}</span><span className="selection-mark" aria-hidden>{config.corePackage === id && <Check size={13}/>}</span></div>
             <h2>{localizeTierName(pkg.name, locale).replace(/^Core /,'')}</h2>
-            <div className="plan-price">{showPrices ? q.averageMonthlyPerLocation !== null ? <AveragePrice amount={cardMoney(q.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q.enterprise ? messages.overview.contactSales : cardMoney(q.monthly)}{!q.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>
-            {showPrices && q.averageMonthlyPerLocation !== null && <p className="plan-total">Core · {getBuyerClarityCopy(locale).total} <bdi>{cardMoney(q.monthly)}</bdi>{messages.overview.perMonth}</p>}
+            <div className="plan-price">{showPrices ? q.averageMonthlyPerLocation !== null ? <AveragePrice amount={money(q.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q.enterprise ? messages.overview.contactSales : money(q.monthly)}{!q.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>
+            {showPrices && q.averageMonthlyPerLocation !== null && <p className="plan-total">Core · {getBuyerClarityCopy(locale).total} <bdi>{money(q.monthly)}</bdi>{messages.overview.perMonth}</p>}
             {showPrices && discount.label && <p className="card-discount">{discount.label}</p>}
             <p className="plan-purpose">{buyerPlanCopy[locale].purposes[i]}</p>
             {i > 0 && <p className="plan-inheritance">{i === 3 ? reviewCopy.combinedPlus : reviewCopy.foundationPlus}</p>}
@@ -231,17 +231,17 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
       <CoreComparison showPrices={showPrices}/>
     </>}
     {activeRail === 'crew' && <section className="crew-plans"><div className="section-title"><h2>Sundae Crew</h2><p>{copy.crewHint}</p></div>
-      <div className="mobile-plan-select"><label htmlFor="crew-plan">Sundae Crew · {copy.choose}</label><select id="crew-plan" data-testid="mobile-crew-plan" value={selectedPreset?.id ?? 'custom'} onChange={(e) => { const preset = CREW_PRESETS.find((p) => p.id === e.target.value); if (preset) state.setCrewSkus(preset.skus); }}><option value="custom" disabled>{copy.customCrew}</option>{CREW_PRESETS.map((p) => <option key={p.id} value={p.id} disabled={p.id === 'lite' && starterUnavailable}>{p.label}{p.id === 'lite' && starterUnavailable ? ` · ${starterUnavailableLabel}` : ''}</option>)}</select></div>
+      <div className="mobile-plan-select"><label htmlFor="crew-plan">Sundae Crew · {copy.choose}</label><select id="crew-plan" data-testid="mobile-crew-plan" value={quote.crewLimitExceeded ? 'unavailable' : selectedPreset?.id ?? 'custom'} onChange={(e) => { const preset = CREW_PRESETS.find((p) => p.id === e.target.value); if (preset) state.setCrewSkus(preset.skus); }}>{quote.crewLimitExceeded && <option value="unavailable" disabled>{starterUnavailableLabel}</option>}<option value="custom" disabled>{copy.customCrew}</option>{CREW_PRESETS.map((p) => <option key={p.id} value={p.id} disabled={p.id === 'lite' && starterUnavailable}>{p.label}{p.id === 'lite' && starterUnavailable ? ` · ${starterUnavailableLabel}` : ''}</option>)}</select></div>
       {!selectedPreset && <p className="custom-crew-summary pricing-caption">{copy.customCrew}: {config.crewSkus.map(id => crewSkus[id].name).join(' + ') || copy.chooseCrew}</p>}
       {!selectedPreset && <CrewBundleExplanation/>}
       <div className="plan-grid">
         {CREW_PRESETS.map((preset) => {
-          const active = preset.id === selectedPreset?.id;
           const disabled = preset.id === 'lite' && starterUnavailable;
+          const active = !disabled && preset.id === selectedPreset?.id;
           const q = disabled ? null : calculateBasketQuote({ ...config, layer: 'crew', addOns: [], watchtowerModules: [], crossIntelligence: 'none', crewSkus: preset.skus });
           return <article key={preset.id} data-testid={`card-${preset.id}`} className={`plan-card ${active ? 'is-selected' : ''} ${disabled ? 'is-unavailable' : ''}`}>
             <div className="plan-top"><span className="plan-kicker">{preset.id === 'lite' ? starterCapLabel : copy.crew}</span><span className="selection-mark" aria-hidden>{active && <Check size={13}/>}</span></div>
-            <h2>{preset.label}</h2>{disabled ? <p className="plan-unavailable">{starterUnavailableLabel}</p> : <><div className="plan-price">{showPrices ? q!.averageMonthlyPerLocation !== null ? <AveragePrice amount={cardMoney(q!.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q!.enterprise ? messages.overview.contactSales : cardMoney(q!.monthly)}{!q!.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>{showPrices && q!.averageMonthlyPerLocation !== null && <p className="plan-total">Crew · {getBuyerClarityCopy(locale).total} <bdi>{cardMoney(q!.monthly)}</bdi>{messages.overview.perMonth}</p>}{showPrices && discount.label && <p className="card-discount">{discount.label}</p>}{showPrices && !q!.enterprise && <p className="card-caveat">{new Intl.NumberFormat(locale).format(q!.includedEmployees)} {copy.allowance} · {money(q!.employeeRate)} {copy.perEmployee}</p>}{showPrices && config.employees === null && !quote.enterprise && <p className="card-caveat">{reviewCopy.addEmployees}</p>}</>}
+            <h2>{preset.label}</h2>{disabled ? <p className="plan-unavailable">{starterUnavailableLabel}</p> : <><div className="plan-price">{showPrices ? q!.averageMonthlyPerLocation !== null ? <AveragePrice amount={money(q!.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q!.enterprise ? messages.overview.contactSales : money(q!.monthly)}{!q!.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>{showPrices && q!.averageMonthlyPerLocation !== null && <p className="plan-total">Crew · {getBuyerClarityCopy(locale).total} <bdi>{money(q!.monthly)}</bdi>{messages.overview.perMonth}</p>}{showPrices && discount.label && <p className="card-discount">{discount.label}</p>}{showPrices && !q!.enterprise && <p className="card-caveat">{new Intl.NumberFormat(locale).format(q!.includedEmployees)} {copy.allowance} · {money(q!.employeeRate)} {copy.perEmployee}</p>}{showPrices && config.employees === null && !quote.enterprise && <p className="card-caveat">{reviewCopy.addEmployees}</p>}</>}
             <ul>{preset.skus.filter((s) => !(s === 'crew_scheduling' && preset.skus.includes('crew_operations'))).map((s) => <li key={s}><Check size={13} aria-hidden/><FeatureLabel feature={s} name={crewCapabilityName(s, locale)}/></li>)}</ul>
             <button type="button" className="plan-select" data-testid={`preset-${preset.id}`} disabled={disabled} aria-pressed={active} aria-label={`${disabled ? starterUnavailableLabel : active ? copy.selected : messages.overview.selectTier.replace('{tier}',preset.label)}${disabled || active ? `: ${preset.label}` : ''}`} onClick={() => state.setCrewSkus(preset.skus)}>{disabled ? starterUnavailableLabel : active ? copy.selected : messages.overview.selectTier.replace('{tier}',preset.label)}{!disabled && <ArrowRight size={15} aria-hidden/>}</button>
           </article>;
@@ -250,9 +250,8 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
       <details className="pricing-disclosure"><summary>{copy.customCrew}<ChevronDown size={16} aria-hidden/></summary>{selectedPreset && <CrewBundleExplanation/>}<div className="sku-options">{CREW_SKU_LIST.map((id) => <CrewOption key={id} id={id} showPrices={showPrices}/>)}</div>{discount.label && <p className="pricing-caption">{discount.label}</p>}</details>{quote.needsCrewSelection && <p role="status">{copy.chooseCrew}</p>}
     </section>}
     <p className="pricing-caption rounding-note">{copy.exclusions} · {copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</p>
-    {showPrices && !quote.enterprise && <p className="pricing-caption rounding-note">{reviewCopy.rounding}</p>}
     <p className="selection-memory pricing-caption">{reviewCopy.saved}</p>
-    <SetupGuide showPrices={showPrices}/>
+    {!quote.needsCrewSelection && <SetupGuide showPrices={showPrices}/>}
     {quote.enterprise && <EnterprisePanel/>}
   </>;
 }

@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { encodePricingIntent, type PricingIntent } from '../src/lib/pricingIntent';
 
-const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-v1.8.2.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json', import.meta.url), 'utf8'));
 const base: PricingIntent = {
   v: 2, layer: 'core', corePackage: 'core_foundation', locations: 3,
   addOns: [], watchtowerModules: [], crewSkus: [], crossIntelligence: 'none',
@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('offers Core, Crew and Core + Crew once each', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await expect(page.getByTestId('pricing-tab-core')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('pricing-tab-crew')).toHaveCount(1);
   await expect(page.getByTestId('pricing-tab-both')).toHaveCount(1);
@@ -31,12 +31,12 @@ test('offers Core, Crew and Core + Crew once each', async ({ page }) => {
 
 test('Core path reaches a review with a visible monthly investment', async ({ page }) => {
   await page.goto(`/simulator?cfg=${encodePricingIntent(base)}`);
-  await expect(page.getByRole('heading', { name: 'Make the next step yours.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next steps', exact: true })).toBeVisible();
   await expect(page.getByTestId('basket-total')).toHaveText('$1,545/mo');
 });
 
 test('Crew path collects workforce inputs and reaches review', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();
   await page.getByTestId('preset-operating_suite').click();
   await page.getByRole('button', { name: 'Refine this plan', exact: true }).click();
@@ -47,7 +47,7 @@ test('Crew path collects workforce inputs and reaches review', async ({ page }) 
 });
 
 test('Core + Crew lets the buyer edit one rail at a time and reviews the combined quote', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-both').click();
   await page.getByTestId('select-core_margin').click();
   await expect(page.locator('.plan-grid')).toHaveCount(1);
@@ -72,3 +72,36 @@ test('Core handoff links carry the selected Core intent without Crew-only fields
   expect(raw).not.toHaveProperty('employees');
   expect(raw).not.toHaveProperty('payrollCountry');
 });
+
+test('desktop gutters match marketing and only the full-width comparison expands', async ({page}) => {
+  await page.goto('/');
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({width, height:960});
+    const box = await page.locator('.pricing-workbench').boundingBox();
+    expect(box!.width).toBe(Math.min(1280, width - 64));
+    expect(box!.x).toBe((width - box!.width) / 2);
+  }
+  await page.getByTestId('location-count').fill('3');
+  await page.getByRole('button', {name:'Review estimate', exact:true}).click();
+  await expect(page.getByTestId('basket-total')).toContainText('$1,545');
+  await page.locator('.buyer-progress button').first().click();
+  await page.getByTestId('plan-comparison-details').locator('summary').click();
+  const table = await page.locator('.comparison-desktop').boundingBox();
+  expect(table!.width).toBe(1440);
+  expect(table!.x).toBe(240);
+});
+
+for (const path of ['/demo','/get-started']) {
+  test(`Back from ${path} restores the reviewed plan and amount`, async ({page}) => {
+    const intent = {...base, corePackage:'core_margin' as const, billingCycle:'annual_upfront' as const};
+    await page.route(`**${path}?*`, route => route.fulfill({contentType:'text/html', body:'<h1>Destination</h1>'}));
+    await page.goto(`/simulator/?cfg=${encodePricingIntent(intent)}`);
+    await expect(page.getByTestId('basket-total')).toHaveText('$1,883.20/mo');
+    await page.locator(`main a[href*="${path}?"]`).first().click();
+    await expect(page.getByRole('heading',{name:'Destination'})).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('cfg')).toBe(encodePricingIntent(intent));
+    await page.goBack();
+    await expect(page.getByRole('heading',{name:'Review your estimate'})).toBeVisible();
+    await expect(page.getByTestId('basket-total')).toHaveText('$1,883.20/mo');
+  });
+}

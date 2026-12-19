@@ -39,7 +39,7 @@ export function Estimate({ proceed }: { proceed: (step: number) => void }) {
   return <aside className={`pricing-decision-bar estimate ${visible ? '' : 'is-location-gated'}`} aria-label={copy.estimate}>
     <div className="decision-price">
       <p className="estimate-label">{copy.estimate}{visible && <> · <Footprint/></>}</p>
-      <div className="estimate-name"><SelectedPlan/>{visible && <span className="compact-location"> · <Footprint/></span>}</div>
+      <div className="estimate-name">{quote.needsCrewSelection ? copy.crew : <SelectedPlan/>}{visible && <span className="compact-location"> · <Footprint/></span>}</div>
       {visible ? <>
         <div className="decision-total-row" aria-live="polite" aria-atomic="true">
           <small>{config.layer === 'both' && 'Core + Crew · '}{clarity.total}</small>
@@ -63,7 +63,13 @@ export function Estimate({ proceed }: { proceed: (step: number) => void }) {
         {priced && <small className="compact-setup">{copy.setup} · <bdi>{setup}</bdi></small>}
       </> : <button type="button" className="location-gate-message" data-testid="location-gate-message" onClick={focusLocationInput}>{getLocationGateCopy(locale)}<ArrowRight size={16} aria-hidden/></button>}
     </div>
-    <div className="decision-actions">
+    {/* Committing a fresh count on mouse-down expands the estimate and moves
+        the button away before click. Commit on activation instead. */}
+    <div className="decision-actions" onMouseDown={event => {
+      if (document.activeElement?.id === 'buyer-locations') event.preventDefault();
+    }} onClickCapture={() => {
+      if (document.activeElement?.id === 'buyer-locations') (document.activeElement as HTMLInputElement).blur();
+    }}>
       <button type="button" disabled={quote.needsCrewSelection} className="pricing-primary" onClick={() => proceed(2)}><span className="desktop-review-label">{copy.reviewCta}</span><span className="compact-review-label">{clarity.review}</span><ArrowRight size={16} aria-hidden/></button>
       <button type="button" disabled={quote.needsCrewSelection} className="pricing-secondary" onClick={() => proceed(1)}><SlidersHorizontal size={16} aria-hidden/>{copy.refineCta}</button>
     </div>

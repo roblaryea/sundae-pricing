@@ -1,16 +1,11 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { getPricingMetadata } from '../src/lib/pricingMetadata';
 import { readFileSync } from 'node:fs';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json', import.meta.url), 'utf8'));
 import { encodePricingIntent, decodePricingIntent, type PricingIntent } from '../src/lib/pricingIntent';
 const base: PricingIntent = {v:2,layer:'core',corePackage:'core_foundation',locations:3,addOns:[],watchtowerModules:[],crewSkus:[],crossIntelligence:'none',billingCycle:'monthly',operatingModels:[],employees:null,payrollCountry:''};
-async function chooseLanguage(page: Page, locale: string) {
-  const visible = page.locator('header select[aria-label]:visible');
-  if (await visible.count() === 0) await page.locator('button[aria-controls="pricing-site-menu"]').click();
-  await visible.selectOption(locale);
-  if (await page.locator('#pricing-site-menu').isVisible()) await page.keyboard.press('Escape');
-}
+import { chooseLanguage } from './language';
 test.beforeEach(async ({ page }, testInfo) => {
   await page.route('**/api/pricing/catalog/active*',(route) => route.fulfill({json:fixture}));
   if(!testInfo.title.startsWith('mobile ')) await page.addInitScript(() => localStorage.setItem('sundae_cookie_consent','declined'));
@@ -27,7 +22,7 @@ for (const [id, price] of [['core_foundation','$1,545'],['core_margin','$2,140']
 test('franchise refinement is relevant, optional and explicitly priced',async ({page}) => {
   await page.goto('/'); await page.getByTestId('location-count').fill('3');
   await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
-  await page.getByRole('button',{name:'Manage a franchise network',exact:true}).click();
+  await page.getByTestId('business-model-franchise').click();
   await expect(page.getByRole('checkbox',{name:/^Franchise(?: |$)/})).toBeChecked();
   await expect(page.getByRole('checkbox',{name:/^Franchise(?: |$)/})).toBeDisabled();
   await expect(page.getByTestId('basket-total')).toContainText('$2,290');
@@ -110,8 +105,8 @@ test('diversified buyers choose specialist scope explicitly and can edit it back
   await page.goto('/'); await page.getByTestId('location-count').fill('8');
   await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
   await page.getByRole('button',{name:'Diversified group',exact:true}).click();
-  await page.getByRole('button',{name:'Hotel F&B',exact:true}).click();
-  await page.getByRole('button',{name:'Cloud kitchen',exact:true}).click();
+  await page.getByTestId('business-model-hotel_fb').click();
+  await page.getByTestId('business-model-cloud_kitchen').click();
   await expect(page.getByRole('checkbox',{name:/^Hotel F&B(?: |$)/})).toBeChecked();
   await expect(page.getByRole('checkbox',{name:/^Cloud Kitchen(?: |$)/})).toBeChecked();
   const selected = await page.getByTestId('basket-total').innerText();
@@ -268,7 +263,7 @@ test('consent granted at review records the visible stage once and covers later 
   const events = () => page.evaluate(() => (window as unknown as {__pricingEvents:{event:string;properties:Record<string,unknown>}[]}).__pricingEvents);
   await expect.poll(async () => (await events()).filter(x=>x.event==='quote_reviewed').length).toBe(1);
   await page.getByRole('button',{name:/Refine your needs/}).click();
-  await page.getByRole('button',{name:'Manage a franchise network',exact:true}).click();
+  await page.getByTestId('business-model-franchise').click();
   await expect(page.getByRole('checkbox',{name:/^Franchise(?: |$)/})).toBeChecked();
   expect((await events()).filter(x=>x.event==='configuration_changed').flatMap(x=>String(x.properties.fields).split(','))).toEqual(expect.arrayContaining(['operatingModels','addOns']));
   expect(JSON.stringify(await events())).not.toContain('cfg=');
@@ -308,7 +303,7 @@ test('Enterprise has a proposal path and no self-serve headline or account CTA',
   await expect(page.locator('.price-details')).toHaveCount(0);
   await expect(page.getByTestId('roi-workspace')).toHaveCount(0);
   await page.getByRole('button',{name:/Refine your needs/}).click();
-  await page.getByRole('button',{name:'Manage a franchise network',exact:true}).click();
+  await page.getByTestId('business-model-franchise').click();
   await expect(page.locator('.extension-toggle').filter({hasText:'$'})).toHaveCount(0);
   await page.getByTestId('commitment-details').locator('summary').click();
   await expect(page.locator('.term-options')).not.toContainText('%');

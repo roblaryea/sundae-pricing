@@ -11,7 +11,7 @@ function selectionKey() {
 
 /** Keep Back on the same calculator step without adding quote details to URLs. */
 export function rememberPricingStepForReturn(event: { target: EventTarget | null }) {
-  if (window.location.pathname !== '/simulator' || !(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+  if (!['/simulator', '/simulator/'].includes(window.location.pathname) || !(event.target instanceof Element) || !event.target.closest('a[href]')) return;
   window.history.replaceState({
     ...window.history.state,
     sundaePricingReturn: { step: useConfiguration.getState().currentStep, selection: selectionKey() },

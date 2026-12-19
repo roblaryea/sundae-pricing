@@ -1,3 +1,4 @@
+import { rememberPricingStepForReturn } from '../lib/pricingNavigationHistory';
 import type { ReactNode } from 'react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
@@ -15,7 +16,7 @@ export function Layout({ children }: LayoutProps) {
       <SiteHeader />
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1">
+      <main onClickCapture={rememberPricingStepForReturn} className="relative z-10 flex-1">
         {children}
       </main>
 

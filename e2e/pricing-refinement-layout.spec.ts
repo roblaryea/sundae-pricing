@@ -1,3 +1,4 @@
+import { chooseLanguage } from './language';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { encodePricingIntent, type PricingIntent } from '../src/lib/pricingInten
 import { supportedLocales } from '../src/lib/locales';
 import { getBuyerCopy } from '../src/lib/buyerCopy';
 
-const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-v1.8.2.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json', import.meta.url), 'utf8'));
 const base: PricingIntent = { v:2, layer:'core', corePackage:'core_foundation', locations:3, addOns:[], watchtowerModules:[], crewSkus:[], crossIntelligence:'none', billingCycle:'monthly', operatingModels:[], employees:null, payrollCountry:'' };
 test.beforeEach(async ({page}) => {
   await page.route('**/api/pricing/catalog/active*', route => route.fulfill({json:fixture}));
@@ -84,14 +85,14 @@ test('mobile payment summary and expanded choices retain translated terms in eve
   await page.getByRole('button',{name:/Refine your needs/}).click();
   const details=page.getByTestId('commitment-details');
   for(const locale of supportedLocales) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     await expect(page.getByTestId('selected-term')).toHaveText(getBuyerCopy(locale).terms[2]);
     await details.locator('summary').click();
     await expect(page.getByTestId('payment-term-annual_upfront')).toHaveAttribute('aria-pressed','true');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale).toBe(true);
     await details.locator('summary').click();
   }
-  await page.locator('header select').selectOption('ar');
+  await chooseLanguage(page, 'ar');
   expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:'docs/product/pricing/screenshots/refinement-compact-ar.png',fullPage:true});

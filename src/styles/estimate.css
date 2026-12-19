@@ -104,6 +104,12 @@ body :is(button, a, summary, select, input):focus-visible { outline:2px solid va
 .pricing-disclosure > summary > svg { flex:none; transition:transform .18s ease; }
 .comparison-section { margin-top:12px; padding-inline:0; border-width:0 0 1px; border-radius:0; }
 .comparison-section > summary { color:var(--price-link); }
+/* Only the full-width simulator can expand without crossing the estimate column. */
+@media (min-width: 1344px) {
+  .simulator-page .buyer-step > .comparison-section {
+    margin-inline: clamp(-80px, calc(640px - 50vw + 32px), 0px);
+  }
+}
 .comparison-section .comparison-scroll { border-radius:8px; }
 .comparison-section .comparison-table { min-width:600px; }
 .comparison-section .comparison-table :is(th,td) { padding:12px; }
@@ -228,7 +234,9 @@ body :is(button, a, summary, select, input):focus-visible { outline:2px solid va
      fragment when the location prompt is still visible. Stack both states. */
   .pricing-decision-bar.estimate > .decision-price { display:block; min-width:0; }
   .estimate .location-gate-message { max-width:100%; white-space:normal; }
-  .estimate .estimate-label, .estimate .estimate-detail, .estimate .decision-total-row > small, .estimate .decision-average { display:none; }
+  .estimate .estimate-label, .estimate .estimate-detail, .estimate .decision-total-row > small { display:none; }
+  .estimate .decision-average { display:block; }
+  .estimate .decision-average .average-price > :is(span,strong) { font-size:12px; line-height:1.3; }
   .estimate .estimate-name { font:600 13px/1.3 var(--font-sans); margin:0; letter-spacing:0; }
   .estimate .compact-location { display:inline; }
   .estimate .compact-setup { display:block; margin-top:2px; font-size:11px; }

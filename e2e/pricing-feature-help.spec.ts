@@ -72,16 +72,16 @@ test('comparison, Crew assembly and specialist help explain capabilities without
   await expect(page.getByRole('checkbox',{name:'Crew People',exact:true})).not.toBeChecked();
   await page.getByTestId('pricing-tab-core').click();
   await page.getByTestId('select-core_growth').click();
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();
   await page.getByTestId('business-model-franchise').click();
-  await page.locator('.optional-upgrades > summary').click();
+  await expect(page.locator('.optional-upgrades')).toBeVisible();
   for (const id of ['foresight_action','concept_franchise','bundle']) {
     await help(page,id).click();
     await expect(tooltip(page)).toContainText(englishFeatureHelp[id as keyof typeof englishFeatureHelp]);
   }
   await expect(page.getByRole('checkbox',{name:/^Franchise/})).toBeChecked();
   await expect(page.getByRole('checkbox',{name:/^Add market intelligence/})).not.toBeChecked();
-  await page.locator('summary').filter({hasText:'Cross-Intelligence Pro'}).click();
+  await expect(page.getByRole('heading',{name:'Cross-Intelligence Pro'})).toBeVisible();
   await help(page,'cross_pro').click();
   await expect(tooltip(page)).toContainText(englishFeatureHelp.cross_pro);
 });
@@ -123,7 +123,7 @@ test('help uses the selected language in all site locales', async ({page}) => {
 
 test('business icons match onboarding and selection remains optional and keyboard operable', async ({page}) => {
   await page.goto('/'); await page.getByTestId('location-count').fill('1');
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();
   const choices = {single_brand:'store',multi_brand:'building2',franchise:'building2',hotel_fb:'hotel',cloud_kitchen:'truck',catering:'party-popper',production:'factory'};
   for (const [id,icon] of Object.entries(choices)) {
     const button=page.getByTestId(`business-model-${id}`);

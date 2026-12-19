@@ -25,17 +25,17 @@ for(const width of [320,375,390,1440]) test(`${width}px keeps the monthly total 
   await expect(page.getByTestId('selected-plan-average')).toBeVisible();
   const other=page.locator('.selected-plan-price');
   expect(await other.locator('strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(await other.locator('.plan-total').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)));
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();
   await expect(page.getByTestId('basket-average')).toBeVisible();
   expect(await page.getByTestId('basket-average').locator('strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeLessThan(await page.getByTestId('basket-total').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)));
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Review your estimate',exact:true})).toBeVisible();
   await expect(page.getByTestId('basket-average')).toBeVisible();
 });
 test('mobile payroll offers every covered country in each locale and carries GB through review',async({page})=>{
   await page.setViewportSize({width:375,height:812});await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();await page.getByTestId('preset-operating_suite').click();
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();const country=page.locator('#payroll-country');await expect(country).toBeVisible();
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();const country=page.locator('#payroll-country');await expect(country).toBeVisible();
   for(const locale of supportedLocales){
     await chooseLanguage(page, locale);
     expect(await country.locator('option').evaluateAll(es=>es.map(e=>(e as HTMLOptionElement).value).filter(Boolean).sort())).toEqual(PAYROLL_COUNTRIES.map(c=>c.code).sort());
@@ -44,5 +44,5 @@ test('mobile payroll offers every covered country in each locale and carries GB 
   }
   await chooseLanguage(page, 'en');await country.selectOption('GB');
   await page.getByLabel('Unique employees across your locations').fill('40');
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();await expect(page.locator('.scope-notes')).toContainText('United Kingdom');
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();await expect(page.locator('.scope-notes')).toContainText('United Kingdom');
 });

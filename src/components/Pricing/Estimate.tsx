@@ -1,3 +1,4 @@
+import { CUSTOMISE, REVIEW, estimateJourney } from '../../lib/estimateJourney';
 import { ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { useBuyerFormatting, useBuyerQuote } from '../../hooks/useBuyerQuote';
 import { corePackages } from '../../data/pricing';
@@ -31,6 +32,7 @@ export function Footprint() {
 export function Estimate({ proceed }: { proceed: (step: number) => void }) {
   const { state, config, quote } = useBuyerQuote();
   const { copy, reviewCopy, money, messages, locale } = useBuyerFormatting();
+  const journey = estimateJourney(locale);
   const clarity = getBuyerClarityCopy(locale);
   const visible = state.locationsConfirmed;
   const priced = visible && !quote.needsCrewSelection && !quote.enterprise;
@@ -54,7 +56,7 @@ export function Estimate({ proceed }: { proceed: (step: number) => void }) {
             {quote.discounts.filter(d => d.amount < 0).map(d => <div key={d.name} className="discount-line"><span>{localizeDiscountLine(d,locale,config.locations)}</span><strong><bdi>{money(d.amount)}</bdi></strong></div>)}
             {quote.employeeOverage > 0 && <div><span>{copy.overage}</span><strong><bdi>{money(quote.employeeOverage)}</bdi></strong></div>}
           </div>
-          {quote.workforceUnknown && <button type="button" className="workforce-prompt" onClick={() => proceed(1)}>{reviewCopy.addEmployees}<ArrowRight size={14} aria-hidden/></button>}
+          {quote.workforceUnknown && <button type="button" className="workforce-prompt" onClick={() => proceed(CUSTOMISE)}>{reviewCopy.addEmployees}<ArrowRight size={14} aria-hidden/></button>}
           {config.billingCycle !== 'monthly' && <div className="payment-line"><span>{clarity.payments[config.billingCycle]}</span><strong><bdi>{money(quote.paymentAmount)}</bdi></strong></div>}
           <div className="setup-line"><span>{getImplementationPlanningCopy(locale).estimatedSetup}</span><strong><bdi>{setup}</bdi></strong></div>
           <p className="pricing-caption">{copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</p>
@@ -70,8 +72,8 @@ export function Estimate({ proceed }: { proceed: (step: number) => void }) {
     }} onClickCapture={() => {
       if (document.activeElement?.id === 'buyer-locations') (document.activeElement as HTMLInputElement).blur();
     }}>
-      <button type="button" disabled={quote.needsCrewSelection} className="pricing-primary" onClick={() => proceed(2)}><span className="desktop-review-label">{copy.reviewCta}</span><span className="compact-review-label">{clarity.review}</span><ArrowRight size={16} aria-hidden/></button>
-      <button type="button" disabled={quote.needsCrewSelection} className="pricing-secondary" onClick={() => proceed(1)}><SlidersHorizontal size={16} aria-hidden/>{copy.refineCta}</button>
+      <button type="button" disabled={quote.needsCrewSelection} className="pricing-primary" onClick={() => proceed(CUSTOMISE)}><SlidersHorizontal size={16} aria-hidden/>{copy.refineCta}<ArrowRight size={16} aria-hidden/></button>
+      <button type="button" disabled={quote.needsCrewSelection} className="estimate-skip" onClick={() => proceed(REVIEW)}>{journey.skip}</button>
     </div>
   </aside>;
 }

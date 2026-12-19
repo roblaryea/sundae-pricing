@@ -315,3 +315,72 @@ body :is(button, a, summary, select, input):focus-visible { outline:2px solid va
 @media (prefers-reduced-motion:reduce) {
   .buyer-page *, .pricing-header *, .pricing-cookie-banner * { transition:none!important; animation:none!important; scroll-behavior:auto!important; }
 }
+
+/* One clear route from the first price to the finished estimate. */
+.estimate-route, .buyer-progress {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.estimate-route { margin:0 0 22px; gap:12px; list-style:none; padding:0; }
+.estimate-route li { padding-top:9px; border-top:1px solid var(--price-rule); color:var(--color-sundae-muted); font-size:13px; line-height:1.45; }
+.estimate-route span { display:block; font-size:11px; font-weight:700; letter-spacing:.1em; margin-bottom:3px; }
+.estimate-route li[aria-current] { border-color:var(--price-link); color:var(--color-sundae-text); font-weight:600; }
+.estimate-route li[aria-current] span, .estimate-skip { color:var(--price-link); }
+.estimate-skip { display:block; font-size:13px; font-weight:600; min-height:40px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.estimate-skip:disabled { opacity:.6; cursor:default; }
+.estimate .pricing-primary svg { flex:none; }
+.optional-upgrades h3 { margin-top:20px; padding-block:14px 6px; border-top:1px solid var(--price-rule); font-size:16px; font-weight:600; }
+.spend-comparison > label { display:block; margin:22px 0 8px; font-size:14px; font-weight:600; }
+.spend-comparison > input { font-variant-numeric:tabular-nums; font-size:20px; }
+.spend-comparison dl { margin:24px 0 14px; }
+.spend-comparison dl div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; padding:12px 0; gap:6px 16px; border-top:1px solid var(--price-rule); font-size:14px; }
+.spend-comparison dd, .running-price { font-variant-numeric:tabular-nums; font-weight:600; font-size:18px; }
+.spend-comparison dl div:last-child dd { font-size:24px; }
+.simulator-page .step-actions:not(.is-review) {
+  position:sticky; bottom:0; z-index:25; align-items:center; justify-content:flex-start;
+  gap:12px 22px; padding:14px 0 max(14px,env(safe-area-inset-bottom));
+  background:var(--color-sundae-dark); border:0; border-top:1px solid var(--price-rule); border-radius:0; box-shadow:none;
+}
+.running-price { margin-inline-end:auto; }
+.simulator-page :is(input,summary,button,select) { scroll-margin-block:calc(var(--pricing-header-height,125px) + 12px) 140px; }
+@media (max-width:850px) {
+  .estimate .decision-actions .pricing-primary { padding:9px 8px; font-size:13px; line-height:1.25; }
+  .estimate .decision-actions { gap:0; }
+  .estimate .estimate-skip { font-size:12px; }
+  .buyer-progress button { flex-direction:column; align-items:flex-start; padding-inline:0 6px; line-height:1.35; }
+  .estimate-route { gap:8px; margin-bottom:12px; }
+  .estimate-route li { font-size:12px; }
+  .simulator-page .step-actions:not(.is-review) { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; padding-top:8px; }
+  .step-actions .running-price { grid-area:1/1; font-size:15px; }
+  .step-actions .estimate-skip { grid-area:1/2; justify-self:end; }
+  .step-actions:not(.is-review) .pricing-secondary { grid-area:2/1; padding-inline:10px; }
+  .step-actions .pricing-primary { grid-area:2/2; padding-inline:10px; }
+  .step-actions .pricing-primary svg { flex:none; }
+}
+@media (max-width:480px) {
+  .estimate-route { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .estimate-route span { display:inline; margin-inline-end:6px; }
+}
+@media print {
+  .simulator-page .step-actions:not(.is-review) { position:static; }
+}
+.refinement-links { display:flex; gap:8px 22px; flex-wrap:wrap; margin:-14px 0 20px; }
+.refinement-links a, .value-link { color:var(--price-link); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:4px; display:inline-flex; align-items:center; min-height:38px; }
+#watchtower { scroll-margin-top:calc(var(--pricing-header-height,125px) + 10px); }
+.compact-refine.estimate-skip { display:none; }
+.edit-estimate { width:100%; margin-bottom:12px; }
+.next-step-panel > .workforce-reminder { color:var(--price-link); margin-bottom:10px; }
+@media (max-width:850px) {
+  .estimate .estimate-skip { display:none; }
+  .compact-refine.estimate-skip { display:block; }
+  .spend-comparison dl { margin:12px 0; }
+  .spend-comparison > label { margin:12px 0 6px; }
+  .spend-comparison dl div { padding-block:8px; }
+  .spend-comparison dl div:last-child dd { font-size:18px; }
+  .refinement-links { gap:0 16px; }
+}
+@media (max-width:360px) {
+  .pricing-decision-bar.estimate { padding-inline:12px; gap:6px; }
+  .estimate .estimate-name { font-size:12px; }
+  .estimate .decision-actions { max-width:32vw; }
+}

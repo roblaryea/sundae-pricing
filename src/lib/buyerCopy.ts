@@ -9,7 +9,7 @@ const en = {
   need: 'What do you need?', core: 'Understand performance', crew: 'Run your workforce', both: 'Bring it together',
   coreHint: 'Revenue, costs and decisions', crewHint: 'Scheduling, time and people', bothHint: 'Core intelligence + Crew operations',
   estimate: 'Base subscription estimate', exclusions: 'USD · taxes and one-time setup excluded',
-  refineCta: 'Refine this plan', reviewCta: 'Review estimate', selected: 'Selected',
+  refineCta: 'Continue to customise', reviewCta: 'Review estimate', selected: 'Selected',
   compare: 'Compare what’s included', details: 'How your price is calculated', schedule: 'View the full location price list',
   business: 'How is your business set up?', optional: 'Optional. This recommends extensions; it does not add a charge.',
   models: ['Single brand', 'Diversified group', 'Franchise network', 'Hotel F&B', 'Cloud kitchen', 'Catering & events', 'Production & commissary'],

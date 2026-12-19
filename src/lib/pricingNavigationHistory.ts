@@ -1,3 +1,4 @@
+import { PLAN, CUSTOMISE, VALUE, REVIEW } from './estimateJourney';
 import { useConfiguration } from '../hooks/useConfiguration';
 
 function selectionKey() {
@@ -20,5 +21,5 @@ export function rememberPricingStepForReturn(event: { target: EventTarget | null
 
 export function getPricingReturnStep(): number | null {
   const saved = window.history.state?.sundaePricingReturn;
-  return saved && [0, 1, 2].includes(saved.step) && saved.selection === selectionKey() ? saved.step : null;
+  return saved && [PLAN, CUSTOMISE, VALUE, REVIEW].includes(saved.step) && saved.selection === selectionKey() ? saved.step : null;
 }

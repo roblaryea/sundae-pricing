@@ -131,10 +131,10 @@ test('the existing simulator retains numeric normalization', async ({page}) => {
   await expect(locations).toHaveValue('3');
 });
 
-test('the header review and card prompts focus the required existing field', async ({page}) => {
+test('the header customisation link and card prompts focus the required existing field', async ({page}) => {
   await page.goto('/');
   await expect(page.getByTestId('location-gate-message')).toBeVisible();
-  await page.locator('header').getByRole('link', {name:'Review estimate', exact:true}).click();
+  await page.locator('header').getByRole('link', {name:'Continue to customise', exact:true}).click();
   await expect(page.getByTestId('location-count')).toBeFocused();
   await page.getByTestId('card-core_margin').getByRole('button', {name:'Enter your locations to see pricing'}).click();
   await expect(page.getByTestId('location-count')).toBeFocused();
@@ -143,12 +143,12 @@ test('the header review and card prompts focus the required existing field', asy
 
 test('overview Review prompts for a footprint while shared reviews still work', async ({page}) => {
   await page.goto('/');
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByTestId('location-count')).toBeFocused();
   await expect(page).toHaveURL(/\/$/);
   await page.getByTestId('location-count').fill('3');
   await page.getByTestId('location-count').press('Enter');
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByTestId('basket-total')).toContainText('$1,545');
 });
 
@@ -186,7 +186,7 @@ test('active comparisons extend the inactivity window across midnight and naviga
   await page.reload();
   await expect(page.getByTestId('location-count')).toHaveValue('3');
   await expect(page.getByTestId('decision-total')).toContainText('$2,140');
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByTestId('basket-total')).toContainText('$2,140');
   await page.goBack();
   await expect(page.getByTestId('location-count')).toHaveValue('3');
@@ -230,7 +230,7 @@ for (const action of ['click','keyboard']) for (const draft of [false,true]) tes
   await expect(page.getByTestId('decision-total')).toContainText('$1,545');
   if(draft) await page.getByTestId('location-count').fill('4');
   await page.clock.setFixedTime(new Date(MEMORY_NOW+DAY));
-  const review=page.getByRole('button',{name:'Review estimate',exact:true});
+  const review=page.getByRole('button',{name:'Skip to estimate',exact:true});
   if(action==='click') await review.click(); else await review.press('Enter');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('location-count')).toHaveValue('');

@@ -1,10 +1,12 @@
+import { CostComparison } from './CostComparison';
+import { PLAN, CUSTOMISE } from '../../lib/estimateJourney';
 import { Footprint, SelectedPlan } from './Estimate';
 import { modelChange, previewCorePlan, toggleModel } from '../../lib/planPreview';
 import { getEstimatePrintLabel, downloadBasketPDF } from '../../lib/basketPdf';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Check, ChevronDown, Download, Link as LinkIcon, Minus, Plus } from 'lucide-react';
-import { corePackages, CORE_PACKAGE_IDS, conceptSkus, foresightAction, packageAllowsWatchtower, billingDiscounts, crossIntelligence, crewSkus, crewBundles, watchtower, volumeDiscounts, DISCOUNT_RULES, implementationClasses, IMPLEMENTATION_CLASS_ORDER } from '../../data/pricing';
+import { corePackages, CORE_PACKAGE_IDS, CONCEPT_SKU_IDS, conceptSkus, foresightAction, packageAllowsWatchtower, billingDiscounts, crossIntelligence, crewSkus, crewBundles, watchtower, volumeDiscounts, DISCOUNT_RULES, implementationClasses, IMPLEMENTATION_CLASS_ORDER } from '../../data/pricing';
 import { CREW_PRESETS, CREW_SKU_LIST } from '../../lib/crewPricing';
 import { additionalBundleCapabilities } from '../../lib/crewPresentation';
 import type { CrewBundleId } from '../../types/configuration';
@@ -35,7 +37,7 @@ import { buyerPlanCopy } from '../../lib/buyerPlanCopy';
 import { capabilityComparisonCopy } from '../../lib/capabilityComparisonCopy';
 import { sharedCoreCapabilities, comparedCoreDomains, comparedCoreExtensions, coreCapabilityName, coreCapabilityStatus, crewCapabilityName, type ComparedCoreCapability, type CapabilityStatus } from '../../lib/coreCapabilityComparison';
 import { calculateWatchtowerPrice } from '../../lib/watchtowerEngine';
-import { fillBuyerReviewCopy } from '../../lib/buyerReviewCopy';
+import { buyerReviewCopy, fillBuyerReviewCopy } from '../../lib/buyerReviewCopy';
 import { formatPayrollCountry, getPayrollCountryOptions } from '../../lib/payrollCountryLabels';
 const ROISimulator = lazy(() => import('../PricingDisplay/ROISimulator').then((m) => ({ default: m.ROISimulator })));
 
@@ -261,8 +263,9 @@ export function RefineNeeds() {
   const { copy, messages, locale, reviewCopy, journey, money } = useBuyerFormatting();
   const discount = useBuyerDiscount();
   const suggestions = recommendedConceptSkus(config.operatingModels);
-  // Preserve imported/user-selected extensions even when the model changes.
-  const extensionIds = [...new Set([...suggestions, ...config.addOns.filter((id) => id !== 'foresight_action')])];
+  const extensionIds = CONCEPT_SKU_IDS.filter(id => !suggestions.includes(id));
+  const bundled = config.watchtowerModules.includes('bundle');
+  const watchtowerTotal = calculateWatchtowerPrice(config.watchtowerModules, config.locations).total;
   const modelLabel = (id: typeof INTENT_MODELS[number]) => id === 'franchise' ? journey.franchiseLabel : copy.models[INTENT_MODELS.indexOf(id)];
   const modelHelp = (id: typeof INTENT_MODELS[number]) => {
     if (id === 'single_brand') return journey.singleHelp;
@@ -275,46 +278,72 @@ export function RefineNeeds() {
     const models = toggleModel(config.operatingModels, id);
     state.setDiscoveryAnswers(models, state.techStack);
   };
-  return <div className="refinement-layout">
+  return <><div className="refinement-links">
+    {config.layer !== 'crew' && <>
+      <a href="#extensions">{copy.specialists}</a>
+      <a href="#watchtower">Watchtower</a>
+    </>}
+    {config.layer !== 'core' && <a href="#workforce">Sundae Crew</a>}
+    <a href="#commitment" onClick={() => {
+      const terms = document.getElementById('commitment');
+      if (terms instanceof HTMLDetailsElement) terms.open = true;
+    }}>{copy.commitment}</a>
+  </div>
+  <div className="refinement-layout">
     <div className="refinement-fields">{config.layer !== 'crew' && <section className="refine-panel"><h2>{copy.business}</h2><p>{journey.selectionNote}</p><div className="model-options" role="group" aria-label={copy.business}>{INTENT_MODELS.map((id) => { const Icon = OPERATING_MODEL_ICONS[id]; const selected = config.operatingModels.includes(id);
-      const change = modelChange(config,quote.monthly,id);
+      const delta = modelChange(config,quote.monthly,id);
+      const change = selected && delta !== null ? Math.abs(delta) : delta;
       return <div className={`model-choice ${selected ? 'is-selected' : ''}`} key={id}><button type="button" data-testid={`business-model-${id}`} aria-pressed={selected} onClick={() => selectModel(id)}><span className="model-icon" aria-hidden><Icon size={22} strokeWidth={1.6}/></span><span className="model-label">{modelLabel(id)}</span>
         {change !== null && <span className="model-delta" data-testid={`model-delta-${id}`}>
           <bdi>{change > 0 ? '+' : ''}{money(change)}</bdi>{messages.overview.perMonth}
         </span>}
         {quote.enterprise && recommendedConceptSkus([id]).length > 0 && <span className="model-delta">{copy.scoped}</span>}
         <span className="model-check" aria-hidden>{selected && <Check size={13}/>}</span></button><TextHelp helpId={`model-${id}`} name={modelLabel(id)} description={modelHelp(id)}/></div>; })}</div></section>}
-    {config.layer !== 'crew' && <section className="refine-panel"><h2>{copy.specialists}</h2>
+    {config.layer !== 'crew' && <section className="refine-panel" id="extensions"><h2>{copy.specialists}</h2>
       {suggestions.map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id], config.locations)} checked required onChange={() => undefined}/>)}
       {suggestions.length > 0 && <p className="pricing-caption">{journey.coverage}</p>}
       {config.operatingModels.some((id) => ['catering','production'].includes(id)) && <p>{copy.specialist}</p>}
       {corePackages[config.corePackage].includesForesight && <p className="included-note"><Check size={16}/><FeatureLabel feature="foresight_action" name="Foresight & Action">{copy.foresight}</FeatureLabel></p>}
-      <details className="pricing-disclosure optional-upgrades"><summary>{copy.available}<ChevronDown size={16} aria-hidden/></summary>
+      <div className="optional-upgrades"><h3>{copy.available}</h3>
       {!corePackages[config.corePackage].includesForesight ? <ExtensionToggle feature="foresight_action" name="Foresight & Action" price={calculateBandedTotal(foresightAction, config.locations)} checked={config.addOns.includes('foresight_action')} onChange={() => state.toggleAddOn('foresight_action')}/> : null}
-      {extensionIds.filter(id => !suggestions.includes(id as never)).map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id],config.locations)} checked={config.addOns.includes(id)} onChange={() => state.toggleAddOn(id)}/>)}
-      {packageAllowsWatchtower(config.corePackage) && <ExtensionToggle feature="bundle" name={copy.watchtower} price={calculateWatchtowerPrice(['bundle'],config.locations).total} checked={config.watchtowerModules.includes('bundle')} onChange={() => state.setWatchtowerModules(config.watchtowerModules.includes('bundle') ? [] : ['bundle'])}/>}
-      {packageAllowsWatchtower(config.corePackage) && <details className="pricing-disclosure"><summary>Watchtower<ChevronDown size={16}/></summary>{(['competitive','events','trends'] as const).map((id) => <ExtensionToggle key={id} feature={id} name={localizeWatchtowerName(id, locale)} price={calculateWatchtowerPrice([id],config.locations).total} checked={config.watchtowerModules.includes(id) || config.watchtowerModules.includes('bundle')} onChange={() => state.setWatchtowerModules(config.watchtowerModules.includes('bundle') ? ['competitive','events','trends'].filter((m) => m !== id) : config.watchtowerModules.includes(id) ? config.watchtowerModules.filter((m) => m !== id) : [...config.watchtowerModules,id])}/>)}</details>}
-      {!packageAllowsWatchtower(config.corePackage) && <p className="availability-note">{reviewCopy.watchtowerAvailability}</p>}
-      <details className="pricing-disclosure"><summary>{messages.summary.crossIntelligencePro}<ChevronDown size={16}/></summary><ExtensionToggle feature="cross_pro" name={messages.summary.crossIntelligencePro} price={calculateCrossIntelligencePrice('pro',config.locations,config.corePackage)} checked={config.crossIntelligence === 'pro'} onChange={() => state.setCrossIntelligence(config.crossIntelligence === 'pro' ? 'none' : 'pro')}/></details>
-      </details>
+      {extensionIds.map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id],config.locations)} checked={config.addOns.includes(id)} onChange={() => state.toggleAddOn(id)}/>)}
+      <h3 id="watchtower">Watchtower</h3>
+      {packageAllowsWatchtower(config.corePackage) && <>
+        <ExtensionToggle feature="bundle" name={copy.watchtower}
+          price={calculateWatchtowerPrice(['bundle'],config.locations).total - (bundled ? 0 : watchtowerTotal)}
+          checked={bundled} onChange={() => state.setWatchtowerModules(bundled ? [] : ['bundle'])}/>
+        <div className="watchtower-options">{(['competitive','events','trends'] as const).map(id => {
+          const selected = config.watchtowerModules.includes(id);
+          const next = bundled ? (['competitive','events','trends'] as const).filter(m => m !== id)
+            : selected ? config.watchtowerModules.filter(m => m !== id) : [...config.watchtowerModules, id];
+          const nextTotal = calculateWatchtowerPrice(next, config.locations).total;
+          return <ExtensionToggle key={id} feature={id} name={localizeWatchtowerName(id, locale)}
+            price={selected ? watchtowerTotal - nextTotal : nextTotal - watchtowerTotal}
+            checked={selected || bundled} included={bundled} onChange={() => state.setWatchtowerModules(next)}/>;
+        })}</div>
+      </>}
+      {!packageAllowsWatchtower(config.corePackage) && <><p className="availability-note">{reviewCopy.watchtowerAvailability}</p>
+        <button type="button" className="estimate-skip" onClick={() => state.setCurrentStep(PLAN)}>{copy.choose}</button></>}
+      <h3>{messages.summary.crossIntelligencePro}</h3><ExtensionToggle feature="cross_pro" name={messages.summary.crossIntelligencePro} price={calculateCrossIntelligencePrice('pro',config.locations,config.corePackage)} checked={config.crossIntelligence === 'pro'} onChange={() => state.setCrossIntelligence(config.crossIntelligence === 'pro' ? 'none' : 'pro')}/>
+      </div>
     </section>}
-    {config.layer !== 'core' && <section className="refine-panel"><h2>{copy.crew}</h2><label className="field-label" htmlFor="buyer-employees">{copy.workforce}</label><input id="buyer-employees" type="number" min={0} max={MAX_EMPLOYEE_COUNT} value={config.employees ?? ''} onChange={(e) => state.setEmployees(e.target.value === '' ? null : Number(e.target.value))}/><p>{copy.workforceHint}</p>
+    {config.layer !== 'core' && <section className="refine-panel" id="workforce"><h2>{copy.crew}</h2><label className="field-label" htmlFor="buyer-employees">{copy.workforce}</label><input id="buyer-employees" type="number" min={0} max={MAX_EMPLOYEE_COUNT} value={config.employees ?? ''} onChange={(e) => state.setEmployees(e.target.value === '' ? null : Number(e.target.value))}/><p>{copy.workforceHint}</p>
       {config.crewSkus.includes('crew_payroll') && <><label className="field-label" htmlFor="payroll-country">{copy.payroll}</label><select id="payroll-country" value={config.payrollCountry} onChange={(e) => state.setPayrollCountry(e.target.value)}><option value="">{copy.countryPlaceholder}</option>{getPayrollCountryOptions(locale).map((country) => <option key={country.code} value={country.code}>{country.label}{country.supported ? '' : ` · ${reviewCopy.payrollAvailability}`}</option>)}</select><p>{copy.payrollNote}</p></>}
     </section>}
-    <details className="refine-panel pricing-disclosure commitment-panel" data-testid="commitment-details">
+    <details id="commitment" className="refine-panel pricing-disclosure commitment-panel" data-testid="commitment-details">
       <summary><span><span className="commitment-title">{copy.commitment}</span><small data-testid="selected-term">{copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</small>{discount.label && <small className="commitment-discount">{discount.label}</small>}</span><ChevronDown size={18} aria-hidden/></summary>
       <div className="term-options" role="group" aria-label={copy.commitment}>{INTENT_TERMS.map((id, i) => <button type="button" key={id} data-testid={`payment-term-${id}`} aria-pressed={config.billingCycle === id} onClick={() => state.setBillingCycle(id)}><span>{copy.terms[i]}</span><strong>{quote.enterprise ? copy.scoped : billingDiscounts[id] > 0 ? `−${new Intl.NumberFormat(locale).format(billingDiscounts[id])}%` : '—'}</strong></button>)}</div>
     </details>
     {config.billingCycle !== 'monthly' && <p className="pricing-caption discount-policy" data-testid="discount-policy">{pricingPolicyCopy[locale].discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p>}
     </div><aside className="quote-aside"><BasketSummary compact/><SetupGuide compact/>{quote.enterprise && <EnterprisePanel/>}{live.catalog && <div className="pricing-notes"><p>{copy.intentNote}</p></div>}</aside>
-  </div>;
+  </div></>;
 }
-function ExtensionToggle({ name, feature, price, checked, required = false, onChange }: { name: string; feature: FeatureHelpId; price: number; checked: boolean; required?: boolean; onChange: () => void }) {
+function ExtensionToggle({ name, feature, price, checked, required = false, included = false, onChange }: { included?: boolean; name: string; feature: FeatureHelpId; price: number; checked: boolean; required?: boolean; onChange: () => void }) {
   const { money, messages, copy, journey } = useBuyerFormatting();
   const { quote } = useBuyerQuote();
   const discount = useBuyerDiscount();
   const inputId = useId();
-  return <div className={`extension-toggle ${required ? 'is-required' : ''}`}><input id={inputId} type="checkbox" aria-describedby={`${inputId}-price${discount.label ? ` ${inputId}-discount` : ''}`} checked={checked} disabled={required} onChange={onChange}/><div className="extension-name"><label htmlFor={inputId}>{name}{required && <small className="extension-linked">{journey.linked}</small>}{discount.label && <small id={`${inputId}-discount`} className="extension-discount">{discount.label}</small>}</label><FeatureHelp feature={feature} name={name}/></div><strong id={`${inputId}-price`} className={quote.enterprise ? 'is-scoped' : undefined}>{quote.enterprise ? copy.scoped : <>+{money(discount.net(price))}<small>{messages.overview.perMonth}</small></>}</strong></div>;
+  return <div className={`extension-toggle ${required ? 'is-required' : ''}`}><input id={inputId} type="checkbox" aria-describedby={`${inputId}-price${discount.label ? ` ${inputId}-discount` : ''}`} checked={checked} disabled={required} onChange={onChange}/><div className="extension-name"><label htmlFor={inputId}>{name}{required && <small className="extension-linked">{journey.linked}</small>}{discount.label && <small id={`${inputId}-discount`} className="extension-discount">{discount.label}</small>}</label><FeatureHelp feature={feature} name={name}/></div><strong id={`${inputId}-price`} className={quote.enterprise ? 'is-scoped' : undefined}>{quote.enterprise ? copy.scoped : included ? copy.included : <>+{money(discount.net(price))}<small>{messages.overview.perMonth}</small></>}</strong></div>;
 }
 function CrewOption({ id, showPrices = true }: { id: typeof CREW_SKU_LIST[number]; showPrices?: boolean }) {
   const { config, state, quote } = useBuyerQuote();
@@ -402,13 +431,13 @@ export function PriceDetails({ showPrices = true }: { showPrices?: boolean }) {
     {quote.core && <div className="allowance-details"><p>{messages.overview.aiCredits}: {calculateAiCredits(corePackages[config.corePackage],config.locations).toLocaleString(locale)}</p><p>{messages.overview.intelligenceSeats}: {calculateIntelligenceSeats(corePackages[config.corePackage],config.locations)}</p></div>}
   </details>;
 }
-export function QuoteReview() {
-  const { config, quote, live } = useBuyerQuote();
+export function QuoteReview({ comparing = false }: { comparing?: boolean }) {
+  const { state, config, quote, live } = useBuyerQuote();
   const { copy, messages, locale } = useBuyerFormatting();
   const [status, setStatus] = useState('');
   const [shareLink, setShareLink] = useState('');
   const [downloading, setDownloading] = useState(false);
-  usePricingViewEvent('quote_reviewed', { layer: config.layer, locations: config.locations, monthly: quote.monthly }, !quote.needsCrewSelection);
+  usePricingViewEvent('quote_reviewed', { layer: config.layer, locations: config.locations, monthly: quote.monthly }, !comparing && !quote.needsCrewSelection);
   if (quote.needsCrewSelection) return <PlanChoices/>;
   const url = new URL('/simulator',window.location.origin); url.searchParams.set('lang',locale); url.searchParams.set('cfg',encodePricingIntent(config));
   const share = async () => {
@@ -420,13 +449,17 @@ export function QuoteReview() {
     try { await downloadBasketPDF(config,quote,url.toString(),live.catalog?.effectiveDate,locale); trackPricingEvent('pdf_downloaded'); } catch { setStatus(copy.pdfError); trackPricingEvent('pdf_failed'); } finally { setDownloading(false); }
   };
   const appUrl = accessRequestUrl(config, locale);
-  return <><div className="review-layout"><BasketSummary showReturnsLink={config.layer !== 'crew' && !quote.enterprise}/><div className="next-step-panel"><p className="plan-kicker">Sundae</p><h2>{getRoiPresentationCopy(locale).nextTitle}</h2><p>{getRoiPresentationCopy(locale).nextHint}</p>
+  return <>{comparing
+    ? <div className="review-layout"><CostComparison/><BasketSummary compact/></div>
+    : <div className="review-layout"><BasketSummary showReturnsLink={config.layer !== 'crew' && !quote.enterprise}/><div className="next-step-panel"><p className="plan-kicker">Sundae</p><h2>{getRoiPresentationCopy(locale).nextTitle}</h2><p>{getRoiPresentationCopy(locale).nextHint}</p>
+    {quote.workforceUnknown && !quote.enterprise && <p className="workforce-reminder">{copy.workforceUnknown}</p>}
+    <button type="button" className="pricing-secondary edit-estimate" onClick={() => state.setCurrentStep(CUSTOMISE)}>{quote.workforceUnknown && !quote.enterprise ? buyerReviewCopy[locale].addEmployees : copy.refine}</button>
     <a className="pricing-primary" href={demoUrl(config,locale)} onClick={() => trackPricingEvent('demo_clicked')}>{quote.enterprise ? messages.overview.contactSales : messages.header.bookDemo}<ArrowRight size={16}/></a>
     {!quote.enterprise && <a className="pricing-secondary" href={appUrl} onClick={() => trackPricingEvent('onboarding_clicked')}>{getAccessRequestCopy(locale).title}<ArrowRight size={16}/></a>}
     <div className="quote-utilities"><button type="button" onClick={share}><LinkIcon size={16}/>{copy.share}</button><button type="button" disabled={downloading} onClick={download}><Download size={16}/>{downloading ? messages.pdf.generating : getEstimatePrintLabel(locale)}</button></div>
     <p role="status">{status}</p>{shareLink && <input aria-label={copy.shareError} readOnly value={shareLink} onFocus={(e) => e.target.select()}/>}<p className="pricing-caption">{copy.intentNote}</p>
-    </div></div>
-    {config.layer !== 'crew' && !quote.enterprise && <Suspense fallback={<p className="pricing-caption">{messages.pdf.generating}</p>}><ROISimulator/></Suspense>}
-    <SetupGuide compact/><PriceDetails/>{quote.enterprise && <EnterprisePanel/>}
+    </div></div>}
+    {config.layer !== 'crew' && !quote.enterprise && <Suspense fallback={<p className="pricing-caption">{messages.pdf.generating}</p>}><ROISimulator comparing={comparing}/></Suspense>}
+    {!comparing && <SetupGuide compact/>}<PriceDetails/>{quote.enterprise && <EnterprisePanel/>}
   </>;
 }

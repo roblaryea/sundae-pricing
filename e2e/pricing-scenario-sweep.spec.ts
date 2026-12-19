@@ -44,7 +44,7 @@ test('Crew Starter enforces its five-location limit and hides an unavailable pri
   await expect(page.getByTestId('preset-lite')).toBeDisabled();
   await expect(page.getByTestId('preset-lite')).toHaveAttribute('aria-pressed','false');
   await expect(page.getByTestId('setup-guide')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Review estimate',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Skip to estimate',exact:true})).toBeDisabled();
   await page.getByTestId('pricing-tab-core').click();
   await page.getByTestId('location-count').fill('8');
   await page.getByTestId('pricing-tab-crew').click();
@@ -56,7 +56,7 @@ test('large Crew workforces become a sales conversation instead of a huge self-s
   await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();
   await page.getByTestId('preset-operating_suite').click();
-  await page.getByRole('button', { name: 'Refine this plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to customise', exact: true }).click();
   await page.getByLabel('Unique employees across your locations').fill('100001');
   await expect(page.getByText('Contact Sales', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('For teams above 100,000 employees', { exact: false })).toBeVisible();

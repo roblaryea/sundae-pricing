@@ -1,3 +1,4 @@
+import { CUSTOMISE } from '../lib/estimateJourney';
 import { rememberPricingStepForReturn } from '../lib/pricingNavigationHistory';
 import { useEffect, useRef, useState } from 'react';
 import { Globe2, Menu, X } from 'lucide-react';
@@ -100,7 +101,7 @@ export function SiteHeader() {
             {isSimulator ? (
               <Link to="/" className="text-sm text-sundae-muted hover:text-sundae-text">{labels.pricing}</Link>
             ) : (
-              <Link to={location.pathname === '/' && !locationsConfirmed ? '/#buyer-locations' : '/simulator'} onClick={(event) => { useConfiguration.getState().recordLocationActivity(); const state = useConfiguration.getState(); if (location.pathname === '/' && !state.locationsConfirmed) { event.preventDefault(); focusLocationInput(); return; } if (!state.layer) state.setLayer('core'); state.setCurrentStep(state.layer !== 'core' && state.layer !== null && state.crewSkus.length === 0 ? 0 : 2); trackPricingEvent('header_review_clicked'); }} className="rounded-lg border border-sundae-muted/25 px-3 py-2 text-center text-xs font-semibold text-sundae-text hover:bg-sundae-surface-hover">{copy.reviewCta}</Link>
+              <Link to={location.pathname === '/' && !locationsConfirmed ? '/#buyer-locations' : '/simulator'} onClick={(event) => { useConfiguration.getState().recordLocationActivity(); const state = useConfiguration.getState(); if (location.pathname === '/' && !state.locationsConfirmed) { event.preventDefault(); focusLocationInput(); return; } if (!state.layer) state.setLayer('core'); state.setCurrentStep(calculateBasketQuote(config).needsCrewSelection ? 0 : CUSTOMISE); trackPricingEvent('refinement_started'); }} className="rounded-lg border border-sundae-muted/25 px-3 py-2 text-center text-xs font-semibold text-sundae-text hover:bg-sundae-surface-hover">{copy.refineCta}</Link>
             )}
           </div>
         </div>

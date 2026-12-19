@@ -15,7 +15,7 @@ test.beforeEach(async ({page}) => {
 
 test('payment disclosure keeps the choice visible and keyboard edits update review without resetting scope', async ({page}) => {
   await page.goto(`/simulator?cfg=${encodePricingIntent(base)}`);
-  await page.getByRole('button',{name:/Refine your needs/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
   const details=page.getByTestId('commitment-details');
   const summary=details.locator('summary');
   await expect(details).not.toHaveAttribute('open');
@@ -32,9 +32,9 @@ test('payment disclosure keeps the choice visible and keyboard edits update revi
   await summary.press('Space');
   await expect(details).not.toHaveAttribute('open');
   await expect(summary).toBeFocused();
-  await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByTestId('basket-total')).toHaveText('$1,359.60/mo');
-  await page.getByRole('button',{name:/Refine your needs/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
   await expect(page.getByTestId('selected-term')).toHaveText('Annual · paid upfront');
   await expect(details).not.toHaveAttribute('open');
   expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);
@@ -44,7 +44,7 @@ test('payment disclosure keeps the choice visible and keyboard edits update revi
 
 test('closed payment summary explains the applied volume discount when it exceeds the chosen term discount', async ({page}) => {
   await page.goto(`/simulator?cfg=${encodePricingIntent({...base,locations:200,billingCycle:'annual_quarterly'})}`);
-  await page.getByRole('button',{name:/Refine your needs/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
   const summary=page.getByTestId('commitment-details').locator('summary');
   await expect(summary).toContainText('Annual · paid quarterly');
   await expect(summary).toContainText('Includes 7% volume discount');
@@ -57,7 +57,7 @@ for (const [width,columns] of [[1440,3],[820,2],[390,2],[320,2]] as const) {
   test(`business choices stay readable at ${width}px and automatically include the relevant extension`, async ({page}) => {
     await page.setViewportSize({width,height:900});
     await page.goto(`/simulator?cfg=${encodePricingIntent(base)}`);
-    await page.getByRole('button',{name:/Refine your needs/}).click();
+    await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
     const choices=page.locator('.model-choice > button');
     const first=await choices.first().boundingBox();
     const nextRow=await choices.nth(columns).boundingBox();
@@ -82,7 +82,7 @@ for (const [width,columns] of [[1440,3],[820,2],[390,2],[320,2]] as const) {
 test('mobile payment summary and expanded choices retain translated terms in every locale', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto(`/simulator?cfg=${encodePricingIntent({...base,billingCycle:'annual_upfront'})}`);
-  await page.getByRole('button',{name:/Refine your needs/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
   const details=page.getByTestId('commitment-details');
   for(const locale of supportedLocales) {
     await chooseLanguage(page, locale);

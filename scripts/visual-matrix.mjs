@@ -137,7 +137,12 @@ async function pricingFlow(page, row, shot) {
   if (await id('comparison-plan').isVisible()) await id('comparison-plan').selectOption('core_growth');
   await expect(id('select-core_margin')).toHaveAttribute('aria-pressed','true');
   await shot('comparison');
-  await page.getByRole('button', {name:/^Review( .*)?$/i}).last().click();
+  await page.locator('.estimate .pricing-primary').click();
+  await expect(id('business-model-hotel_fb')).toBeVisible();
+  await page.locator('.step-actions .pricing-primary').click();
+  await expect(id('spend-comparison')).toBeVisible();
+  await page.locator('.step-actions .pricing-primary').click();
+  await expect(page.locator('.buyer-progress button').last()).toHaveAttribute('aria-current','step');
   await expect(page).toHaveURL(/\/simulator(?:[?#].*)?$/);
   await expect(id('step-region')).toContainText(/Margin/);
   await expect(id('basket-total')).toContainText(/\d/);
@@ -243,11 +248,11 @@ async function check(job) {
       }
       if (pricing && path === '/simulator') {
         const steps = page.locator('.buyer-progress button');
-        await expect(steps).toHaveCount(3);
+        await expect(steps).toHaveCount(4);
         const input = page.getByTestId('location-count');
         await input.fill('5');
         await input.press('Tab');
-        for (const [i,label] of [[1,'refine'],[2,'review'],[0,'restored']]) {
+        for (const [i,label] of [[1,'refine'],[2,'compare'],[3,'review'],[0,'restored']]) {
           await steps.nth(i).click();
           await expect(steps.nth(i)).toHaveAttribute('aria-current','step');
           if (i === 2) await expect(page.getByTestId('basket-total')).toContainText(/\d/);

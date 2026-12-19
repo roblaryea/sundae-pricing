@@ -1,7 +1,8 @@
+import { terms } from './launchReview';
 import type { PricingLocale } from './locales';
 import type { BasketQuote } from './basketQuote';
 const copy:Record<PricingLocale,string> = {
- en:'Launch preview|3 months of base access included for up to 10 sites as standard, or 20 total with approval. Setup applies. Eligible add-ons and early expansion are half price. The paid year starts in month 4 if you continue.|At signing|Months 1–3|Rollout in month 4|15 months if you continue|12 months · paid monthly',
+ en:'3 months free on your base plan|Pay the one-time setup fee at signing. Base access is free from signing for up to 10 sites, or 20 total with approval. Starter is limited to 5. Eligible add-ons and extra sites are half price. Your paid year starts in month 4 if you continue.|Setup at signing|Months 1–3|Rollout in month 4|15 months if you continue|12 months · paid monthly',
  ar:'معاينة الإطلاق|الباقة الأساسية مجانًا ٣ أشهر حتى ١٠ فروع أو ٢٠ إجمالًا بموافقة. الإضافات المؤهلة بنصف السعر. تُطبق رسوم الإعداد.|عند التوقيع|الأشهر ١–٣|التوسّع في الشهر الرابع|١٥ شهرًا عند الاستمرار|١٢ شهرًا بدفع شهري',
  fr:'Aperçu du lancement|Forfait de base offert 3 mois pour 10 sites maximum, 20 au total sur accord. Options éligibles à moitié prix. Frais de mise en place en sus.|À la signature|Mois 1 à 3|Déploiement au mois 4|15 mois si vous poursuivez|12 mois · paiement mensuel',
  de:'Startangebot · Vorschau|Basistarif 3 Monate kostenlos für bis zu 10 Standorte, mit Genehmigung insgesamt 20. Geeignete Extras zum halben Preis. Einrichtung separat.|Bei Abschluss|Monate 1–3|Ausbau im 4. Monat|15 Monate bei Fortsetzung|12 Monate · monatliche Zahlung',
@@ -29,7 +30,10 @@ const copy:Record<PricingLocale,string> = {
 };
 export function launchCopy(locale:PricingLocale) {
   const [title,offer,signing,months,rollout,total,monthly] = copy[locale].split('|');
-  return {title,offer,signing,months,rollout,total,monthly};
+  const format = new Intl.NumberFormat(locale);
+  const localizedOffer = offer.replace(/10|20|١٠|٢٠|১০|২০/g, n =>
+    format.format(['10','١٠','১০'].includes(n) ? terms.standardSites : terms.approvedMaxSites));
+  return {title,offer:localizedOffer,signing,months,rollout,total,monthly};
 }
 export function launchRows(launch:NonNullable<BasketQuote['launch']>, locale:PricingLocale, sites:string, perMonth:string, money:(n:number)=>string) {
   const t = launchCopy(locale);

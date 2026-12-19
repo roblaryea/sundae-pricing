@@ -8,9 +8,44 @@ export function isReviewHost(host: string, local = false) {
   return host === 'sundae-pricing-git-codex-resta-87ef6c-sundaes-projects-afd45f7e.vercel.app'
     || (local && ['localhost', '127.0.0.1'].includes(host));
 }
-export const reviewing = typeof window !== 'undefined' && isReviewHost(window.location.hostname,
+const previewHost = typeof window !== 'undefined' && isReviewHost(window.location.hostname,
   import.meta.env?.DEV && import.meta.env?.VITE_LAUNCH_REVIEW === 'true');
-export const terms = draft.policyExtensionRequired;
+type Terms = typeof draft.policyExtensionRequired;
+export let reviewing = false;
+export let terms = draft.policyExtensionRequired;
+
+// Validate before changing any live values. The translated three-month offer
+// describes a specific billing model. Reject contradictory terms rather than
+// advertising a benefit which the published version cannot deliver.
+export function resolveOffer(source: LiveCatalogResponse, preview = previewHost) {
+  const version = source.version;
+  const offer = version?.commercialPolicy?.launchOffer;
+  if (offer === undefined && preview && version?.id === draft.sourceId && version.versionName === draft.sourceVersion) {
+    return { data: reviewCatalog(source), policy: draft.policyExtensionRequired };
+  }
+  if (offer == null) return { data: source, policy: null };
+  const schema = draft.policyExtensionRequired;
+  const money = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e7;
+  const rates = (v: Record<string,number>, keys: object) => v && Object.keys(keys).every(k => money(v[k]));
+  if (!rates(offer.coreSetup, schema.coreSetup) || !rates(offer.crewSetup, schema.crewSetup) ||
+    offer.crewSetup.crew_lite !== 0 || !money(offer.additionalSiteWithinLaunchUSD) ||
+    !money(offer.replicatedSiteAfterLaunchScopeUSD) || !money(offer.secondPackagePercent) ||
+    offer.secondPackagePercent > 100 || !money(offer.roundCombinedUpToUSD) || offer.roundCombinedUpToUSD < 0.01 ||
+    !money(offer.launchCreditGrantPercent) || offer.launchCreditGrantPercent > 100 ||
+    !Number.isSafeInteger(offer.standardSites) || !Number.isSafeInteger(offer.approvedMaxSites) ||
+    offer.standardSites < 1 || offer.approvedMaxSites < offer.standardSites ||
+    offer.launchCalendarMonths !== 3 || offer.paidCalendarMonths !== 12 ||
+    offer.launchEligibleAddonPercentOfList !== 50 || offer.launchExtraSitePercentOfList !== 50 ||
+    offer.launchRollover !== false || offer.paidCreditPacksDiscount !== 0 ||
+    !Array.isArray(offer.eligibleLaunchOptions) || !schema.eligibleLaunchOptions.every(k=>offer.eligibleLaunchOptions.includes(k)))
+    throw new Error('Invalid published launch policy');
+  return {data:source, policy:structuredClone(offer)};
+}
+
+export function activateOffer(policy: Terms | null) {
+  reviewing = policy !== null;
+  terms = policy ?? draft.policyExtensionRequired;
+}
 
 export function reviewCatalog(source: LiveCatalogResponse) {
   if (source.version?.id !== draft.sourceId || source.version.versionName !== draft.sourceVersion)
@@ -21,8 +56,12 @@ export function reviewCatalog(source: LiveCatalogResponse) {
     const row = result[group as 'tiers'|'modules'|'watchtower'|'addons']?.find(r => r.id === key);
     if (!row) throw new Error('Missing review item ' + path);
     if ('pricing_by_tier' in patch) {
+      for (const [tier, value] of Object.entries(patch.oldCoreRates))
+        if (row.pricingByTier?.[tier] !== value) throw new Error('Changed review rate: ' + path);
       row.pricingByTier = { ...row.pricingByTier, ...patch.pricing_by_tier };
     } else {
+      if ((group === 'modules' ? row.orgLicense : row.basePrice) !== patch.old)
+        throw new Error('Changed review rate: ' + path);
       if (patch.locationBands) {
         row.locationBands = patch.locationBands as [number,number][];
         row.firstUnitPrice = patch.basePrice;

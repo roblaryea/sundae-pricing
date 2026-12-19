@@ -410,3 +410,21 @@ body :is(button, a, summary, select, input):focus-visible { outline:2px solid va
 }
 .launch-summary bdi { font-weight: 650; font-variant-numeric: tabular-nums; }
 .launch-summary > div:last-of-type { font-weight: 650; color: var(--price-link); }
+.launch-note b {
+  display:block;
+  margin-bottom:6px;
+  font: 550 clamp(22px, 2.4vw, 30px)/1.16 var(--font-display);
+}
+.plan-signing {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px 8px;
+  font-size:14px;
+  padding:9px 10px;
+  border-radius:8px;
+  color:var(--price-link);
+  background:color-mix(in srgb, var(--price-link) 8%, transparent);
+}
+.plan-signing bdi {font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}

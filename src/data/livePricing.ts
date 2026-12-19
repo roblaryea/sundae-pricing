@@ -1,4 +1,4 @@
-import { reviewing, reviewCatalog } from '../lib/launchReview';
+import { activateOffer, resolveOffer } from '../lib/launchReview';
 import { useEffect, useState } from 'react';
 import { conceptSkus, corePackages, foresightAction, watchtower, crewSkus, crewBundles,
   billingDiscounts, billingTerms, volumeDiscounts, DISCOUNT_RULES, crossIntelligence, implementationClasses, IMPLEMENTATION_CLASS_ORDER, isRetiredCatalogId } from './pricing';
@@ -30,6 +30,7 @@ interface CatalogRow {
   setupFee?: number | null;
 }
 export interface CatalogVersion {
+  commercialPolicy?: { launchOffer?: typeof import('../lib/launchReview').terms | null };
   id: string; versionName: string; effectiveDate: string; isAuthoritative: boolean;
   volumeDiscountTiers?: { minLocations: number; maxLocations: number | null; discountPercent: number }[];
   maxCombinedDiscountPercent?: number;
@@ -313,7 +314,10 @@ function setState(patch: Partial<LivePricingState>) {
 }
 
 export function applyLiveCatalogValues(data: LiveCatalogResponse) {
+  const offer = resolveOffer(data);
+  data = offer.data;
   const n = validatePublishedCatalog(data);
+  activateOffer(offer.policy);
   volumeDiscounts.tiers = structuredClone(referencePolicies.volume);
   DISCOUNT_RULES.maxDiscountPercent = referencePolicies.ceiling;
   Object.assign(crossIntelligence.pro, structuredClone(referencePolicies.cross));
@@ -416,7 +420,7 @@ export async function hydrateLivePricingCatalog(force = false): Promise<void> {
       }
 
       const data: LiveCatalogResponse = await response.json();
-      applyLiveCatalogValues(reviewing ? reviewCatalog(data) : data);
+      applyLiveCatalogValues(data);
     } catch (error) {
       trackPricingEvent('catalogue_failed');
       setState({

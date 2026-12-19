@@ -1,3 +1,5 @@
+import { reviewing } from './launchReview';
+import { launchRows, launchCopy } from './launchCopy';
 import type { PricingIntent } from './pricingIntent';
 import { INTENT_TERMS } from './pricingIntent';
 import type { BasketQuote } from './basketQuote';
@@ -40,7 +42,8 @@ export function buildBasketPrintHTML(config: PricingIntent, quote: BasketQuote, 
   if (quote.specialistScoping) notes.push(journey.coverage, copy.specialist);
   const setupAmount = quote.enterprise || quote.implementation.requiresScoping ? copy.scoped : `${quote.implementation.isFloor ? '≥ ' : ''}${new Intl.NumberFormat(locale,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(quote.implementation.fee)}`;
   notes.push(`${copy.setup}: ${setupAmount}`, copy.intentNote);
-  if (effectiveDate) notes.push(`${messages.summary.pricingEffective} ${new Date(effectiveDate).toLocaleDateString(locale,{dateStyle:'long',timeZone:'UTC'})}`);
+  if (reviewing) notes.push(launchCopy(locale).title);
+  else if (effectiveDate) notes.push(`${messages.summary.pricingEffective} ${new Date(effectiveDate).toLocaleDateString(locale,{dateStyle:'long',timeZone:'UTC'})}`);
   const safeShare = new URL(shareUrl);
   if (!['http:','https:'].includes(safeShare.protocol)) throw new Error('Invalid estimate URL');
   safeShare.searchParams.set('lang',locale);
@@ -56,6 +59,7 @@ export function buildBasketPrintHTML(config: PricingIntent, quote: BasketQuote, 
   <h1>${escape(heading)}</h1><p class="scope">${config.layer === 'both' ? 'Core + Crew' : config.layer === 'crew' ? 'Crew' : 'Core'} · ${number(config.locations)} ${escape(copy.bands)}</p>
   <section class="investment"><div><small>${escape(primaryLabel)}</small><strong><bdi dir="ltr">${quote.enterprise ? escape(copy.scoped) : money(quote.monthly)}</bdi></strong></div>${quote.enterprise ? '' : `<div class="secondary"><small>${escape(quote.averageMonthlyPerLocation !== null ? formatLocationAverage('',config.locations,locale) : clarity.payments[config.billingCycle])}</small><strong><bdi dir="ltr">${money(quote.averageMonthlyPerLocation ?? quote.paymentAmount)}</bdi></strong><small>${escape(quote.averageMonthlyPerLocation !== null ? messages.overview.perMonth : term)}</small></div>`}</section><p class="caption">${escape(copy.exclusions)}</p>
   <h2>${escape(copy.details)}</h2><table><tbody>${quote.lines.map(line => row(localizeBreakdownLabel(line.item,locale),quote.enterprise ? escape(copy.scoped) : money(line.price))).join('')}${quote.enterprise ? '' : quote.discounts.filter(d=>d.amount<0).map(d=>row(localizeDiscountLine(d,locale,config.locations),money(d.amount),true)).join('')}${!quote.enterprise && quote.employeeOverage ? row(copy.overage,money(quote.employeeOverage)) : ''}${row(copy.setup,escape(setupAmount))}${quote.enterprise ? '' : row(clarity.payments[config.billingCycle],money(quote.paymentAmount))}</tbody></table>
+  ${quote.launch ? `<h2>${escape(launchCopy(locale).title)}</h2><p>${escape(launchCopy(locale).offer)}</p><table><tbody>${launchRows(quote.launch,locale,copy.bands,messages.overview.perMonth,money).map(([label,value])=>row(label,escape(value))).join('')}</tbody></table>` : ''}
   <h2>${escape(copy.next)}</h2><ul>${notes.map(note=>`<li>${escape(note)}</li>`).join('')}</ul><a class="next" href="${escape(safeShare.href)}">${escape(copy.reviewCta)} →</a><footer><span dir="ltr">Sundae Technologies Inc.</span><span dir="ltr">pricing.sundae.io</span></footer></main></body></html>`;
 }
 

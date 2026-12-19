@@ -1,3 +1,5 @@
+import { reviewing } from './launchReview';
+import { launchCopy } from './launchCopy';
 import type { PricingLocale } from './locales';
 import { buyerAuxiliaryCopy, getBuyerAuxiliaryActions } from './buyerAuxiliaryCopy';
 import { generatedPricingMessages } from './generatedPricingLocalePacks';
@@ -63,6 +65,11 @@ const completedBuyerCopy: Partial<Record<PricingLocale, Partial<BuyerCopy>>> = {
   pap: { refineCta:'Detaya e plan aki', reviewCta:'Revisa estimashon', selected:'Skohe', compare:'Kompará loke ta inkluí', details:'Kon bo preis ta wordu kalkulá', schedule:'Mira tur preis pa lokashon', allowance:'empleado inkluí pa bo grupo', overage:'Empleado adishonal', payment:'Estimashon di pago di suskripshon', foresight:'Pronóstiko ta inkluí', share:'Kopia link di konfigurashon', copied:'Link ta kopiá', shareError:'Kopia e link aki', pdfError:'No por a habri e bista pa print. Purba atrobe.', intentError:'E link no ta válidu òf ta usa un oferta bieu. Bo selekshon ta wardá.', continue:'Sigui na Sundae', next:'Skohe bo siguiente paso.', nextHint:'Reserva un demo ku e konfigurashon aki, warda pa bo ekipo òf krea bo kuenta.' },
 };
 export function getBuyerCopy(locale: PricingLocale): BuyerCopy {
+  const copy = standardCopy(locale);
+  if (!reviewing) return copy;
+  return { ...copy, terms:[launchCopy(locale).monthly,...copy.terms.slice(1)] };
+}
+function standardCopy(locale: PricingLocale): BuyerCopy {
   const primary = translations[locale];
   if (primary) return { ...primary, ...completedBuyerCopy[locale], countryPlaceholder: countryPlaceholders[locale] ?? primary.countryPlaceholder, chooseCrew: primary.chooseCrew ?? primary.choose };
   const key = locale as keyof typeof buyerAuxiliaryCopy;

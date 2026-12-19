@@ -1,3 +1,4 @@
+import { reviewing, reviewCatalog } from '../lib/launchReview';
 import { useEffect, useState } from 'react';
 import { conceptSkus, corePackages, foresightAction, watchtower, crewSkus, crewBundles,
   billingDiscounts, billingTerms, volumeDiscounts, DISCOUNT_RULES, crossIntelligence, implementationClasses, IMPLEMENTATION_CLASS_ORDER, isRetiredCatalogId } from './pricing';
@@ -415,7 +416,7 @@ export async function hydrateLivePricingCatalog(force = false): Promise<void> {
       }
 
       const data: LiveCatalogResponse = await response.json();
-      applyLiveCatalogValues(data);
+      applyLiveCatalogValues(reviewing ? reviewCatalog(data) : data);
     } catch (error) {
       trackPricingEvent('catalogue_failed');
       setState({

@@ -1,3 +1,5 @@
+import { reviewing } from '../../lib/launchReview';
+import { launchRows, launchCopy } from '../../lib/launchCopy';
 import { CostComparison } from './CostComparison';
 import { PLAN, CUSTOMISE } from '../../lib/estimateJourney';
 import { Footprint, SelectedPlan } from './Estimate';
@@ -112,7 +114,7 @@ export function SetupGuide({ compact = false, showPrices = true }: { compact?: b
     <h3>{getImplementationPlanningCopy(locale).estimatedSetup}</h3>
     <p>{setupProduct} · {copy.setup}: {setupPublished ? selectedSetup : copy.scoped}.</p>
     <p className="pricing-caption">{getImplementationPlanningCopy(locale).scopeNote}</p>
-    {!compact && setupPublished && <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary>
+    {!reviewing && !compact && setupPublished && <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary>
       {IMPLEMENTATION_CLASS_ORDER.map((id, i) => <div key={id} className="band-line"><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}
     </details>}
   </section>;
@@ -205,6 +207,7 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
   const selectedQuote = config.layer === 'both' ? calculateBasketQuote({ ...config, layer: rail }) : null;
   return <>
     <ScopeControls/>
+    {reviewing && !quote.enterprise && config.billingCycle !== 'two_year_upfront' && <p className="launch-note"><b>{launchCopy(locale).title}</b> · {launchCopy(locale).offer}</p>}
     <p className="pricing-caption" id="location-required-note">{showPrices ? copy.estimate : capabilityCopy.noContact}</p>
     {config.layer === 'both' && <div className="combined-plan-switch">
       <div role="group" aria-label={copy.choose}>{(['core','crew'] as const).map((id) => <button type="button" key={id} data-testid={`edit-${id}-plan`} aria-pressed={rail === id} onClick={() => setRail(id)}>Sundae {id === 'core' ? 'Core' : 'Crew'}</button>)}</div>
@@ -253,6 +256,7 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
     </section>}
     <p className="pricing-caption rounding-note">{copy.exclusions} · {copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</p>
     <p className="selection-memory pricing-caption">{reviewCopy.saved}</p>
+    {showPrices && quote.launch && <LaunchBreakdown/>}
     {!quote.needsCrewSelection && <SetupGuide showPrices={showPrices}/>}
     {quote.enterprise && <EnterprisePanel/>}
   </>;
@@ -332,7 +336,7 @@ export function RefineNeeds() {
     </section>}
     <details id="commitment" className="refine-panel pricing-disclosure commitment-panel" data-testid="commitment-details">
       <summary><span><span className="commitment-title">{copy.commitment}</span><small data-testid="selected-term">{copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</small>{discount.label && <small className="commitment-discount">{discount.label}</small>}</span><ChevronDown size={18} aria-hidden/></summary>
-      <div className="term-options" role="group" aria-label={copy.commitment}>{INTENT_TERMS.map((id, i) => <button type="button" key={id} data-testid={`payment-term-${id}`} aria-pressed={config.billingCycle === id} onClick={() => state.setBillingCycle(id)}><span>{copy.terms[i]}</span><strong>{quote.enterprise ? copy.scoped : billingDiscounts[id] > 0 ? `−${new Intl.NumberFormat(locale).format(billingDiscounts[id])}%` : '—'}</strong></button>)}</div>
+      <div className="term-options" role="group" aria-label={copy.commitment}>{INTENT_TERMS.map((id, i) => reviewing && id === "two_year_upfront" && config.billingCycle !== id ? null : <button type="button" key={id} data-testid={`payment-term-${id}`} aria-pressed={config.billingCycle === id} onClick={() => state.setBillingCycle(id)}><span>{copy.terms[i]}</span><strong>{quote.enterprise ? copy.scoped : billingDiscounts[id] > 0 ? `−${new Intl.NumberFormat(locale).format(billingDiscounts[id])}%` : '—'}</strong></button>)}</div>
     </details>
     {config.billingCycle !== 'monthly' && <p className="pricing-caption discount-policy" data-testid="discount-policy">{pricingPolicyCopy[locale].discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p>}
     </div><aside className="quote-aside"><BasketSummary compact/><SetupGuide compact/>{quote.enterprise && <EnterprisePanel/>}{live.catalog && <div className="pricing-notes"><p>{copy.intentNote}</p></div>}</aside>
@@ -378,6 +382,21 @@ export function EnterprisePanel() {
     : copy.enterpriseBody;
   return <div className="enterprise-panel"><div><h2>{copy.enterprise}</h2><p>{body}</p></div><a className="pricing-primary" href={demoUrl(config,locale)} onClick={() => trackPricingEvent('proposal_clicked')}>{messages.overview.contactSales}<ArrowRight size={16}/></a></div>;
 }
+function LaunchBreakdown() {
+  const { quote } = useBuyerQuote();
+  const { locale, money, copy, messages } = useBuyerFormatting();
+  if (!quote.launch) return null;
+  const t = launchCopy(locale);
+  return <section className="launch-summary" data-testid="launch-summary">
+    <h3>{t.title}</h3>
+    <p className="pricing-caption">{t.offer}</p>
+    {launchRows(quote.launch,locale,copy.bands,messages.overview.perMonth,money).map(([label,value]) =>
+      <div key={label}><span>{label}</span><bdi>{value}</bdi></div>)}
+    {quote.launch.staffUnknown && <p className="pricing-caption">{copy.overage} · {copy.scoped}</p>}
+    {quote.launch.credits !== null && <p className="pricing-caption">{t.months} · {messages.overview.aiCredits} · {quote.launch.credits.toLocaleString(locale)}{messages.overview.perMonth}</p>}
+  </section>;
+}
+
 export function BasketSummary({ compact = false, showReturnsLink = false }: { compact?: boolean; showReturnsLink?: boolean }) {
   const { quote, config, live } = useBuyerQuote();
   const { money, copy, messages, locale } = useBuyerFormatting();
@@ -406,7 +425,8 @@ export function BasketSummary({ compact = false, showReturnsLink = false }: { co
       {quote.specialistScoping && <li>{copy.specialist}</li>}
     </ul>}
     {showReturnsLink && <a className="roi-summary-link" href="#estimated-returns" onClick={() => document.getElementById('estimated-returns')?.focus({ preventScroll: true })}>{getRoiPresentationCopy(locale).title}<ArrowDown size={16} aria-hidden/></a>}
-    <p className="catalogue-stamp">{live.catalog ? `${messages.summary.pricingEffective} ${new Date(live.catalog.effectiveDate).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}` : copy.intentNote}</p>
+    {quote.launch && <LaunchBreakdown/>}
+    <p className="catalogue-stamp">{reviewing ? launchCopy(locale).title : live.catalog ? `${messages.summary.pricingEffective} ${new Date(live.catalog.effectiveDate).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}` : copy.intentNote}</p>
   </div>;
 }
 
@@ -426,8 +446,8 @@ export function PriceDetails({ showPrices = true }: { showPrices?: boolean }) {
     {quote.core && calculateWatchtowerPrice(config.watchtowerModules,config.locations).modules.map((m) => <section key={m.id} className="band-detail"><h3>{localizeWatchtowerName(m.id,locale)}</h3><div className="band-line"><span>{money(m.basePrice)} + {Math.max(0,config.locations - (watchtower[m.id].includedLocations ?? 1))} × {money(watchtower[m.id].perLocationPrice)}</span><strong>{money(m.totalPrice)}</strong></div></section>)}
     {quote.core && config.crossIntelligence === 'pro' && <section className="band-detail"><h3>{messages.summary.crossIntelligencePro}</h3><div className="band-line"><span>{money(calculateCrossIntelligencePrice('pro',crossIntelligence.pro.includedLocations,config.corePackage))} + {Math.max(0,config.locations - crossIntelligence.pro.includedLocations)} × {money(crossIntelligence.pro.perLocationPrice)}</span><strong>{money(calculateCrossIntelligencePrice('pro',config.locations,config.corePackage))}</strong></div></section>}
     </div>
-    <div className="calculation-policies"><details className="pricing-disclosure"><summary>{copy.commitment}<ChevronDown size={16} aria-hidden/></summary><p>{policy.discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p><div className="policy-grid"><div>{INTENT_TERMS.map((id,i) => <div className="band-line" key={id}><span>{copy.terms[i]}</span><strong>{billingDiscounts[id]}%</strong></div>)}</div><div>{volumeDiscounts.tiers.filter((t) => !t.enterpriseOnly).map((t) => <div className="band-line" key={t.min}><span>{copy.bands} {t.min}–{t.max}</span><strong>{t.percent}%</strong></div>)}</div></div></details>
-    <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary><p>{policy.setup}</p>{(!live.catalog || live.policyCoverage?.implementation) && IMPLEMENTATION_CLASS_ORDER.map((id,i) => <div className="band-line" key={id}><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}<p>{copy.scoped}</p></details></div>
+    <div className="calculation-policies"><details className="pricing-disclosure"><summary>{copy.commitment}<ChevronDown size={16} aria-hidden/></summary><p>{policy.discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p><div className="policy-grid"><div>{INTENT_TERMS.map((id,i) => reviewing && id === "two_year_upfront" && config.billingCycle !== id ? null : <div className="band-line" key={id}><span>{copy.terms[i]}</span><strong>{billingDiscounts[id]}%</strong></div>)}</div><div>{volumeDiscounts.tiers.filter((t) => !t.enterpriseOnly).map((t) => <div className="band-line" key={t.min}><span>{copy.bands} {t.min}–{t.max}</span><strong>{t.percent}%</strong></div>)}</div></div></details>
+    <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary><p>{reviewing ? getImplementationPlanningCopy(locale).scopeNote : policy.setup}</p>{!reviewing && (!live.catalog || live.policyCoverage?.implementation) && IMPLEMENTATION_CLASS_ORDER.map((id,i) => <div className="band-line" key={id}><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}<p>{copy.scoped}</p></details></div>
     {quote.core && <div className="allowance-details"><p>{messages.overview.aiCredits}: {calculateAiCredits(corePackages[config.corePackage],config.locations).toLocaleString(locale)}</p><p>{messages.overview.intelligenceSeats}: {calculateIntelligenceSeats(corePackages[config.corePackage],config.locations)}</p></div>}
   </details>;
 }

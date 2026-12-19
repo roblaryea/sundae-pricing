@@ -384,3 +384,29 @@ body :is(button, a, summary, select, input):focus-visible { outline:2px solid va
   .estimate .estimate-name { font-size:12px; }
   .estimate .decision-actions { max-width:32vw; }
 }
+
+.launch-note, .launch-summary {
+  margin-block: 18px;
+  padding: 16px 18px;
+  background: var(--color-sundae-surface);
+  color: var(--color-sundae-text);
+  border: 1px solid var(--price-rule);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.launch-note b, .launch-summary h3 { color: var(--price-link); }
+.launch-summary h3 { font: 500 22px/1.25 var(--font-display); }
+.launch-summary p { margin-block: 8px; }
+.launch-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 9px;
+  border-top: 1px solid var(--price-rule);
+}
+.launch-summary bdi { font-weight: 650; font-variant-numeric: tabular-nums; }
+.launch-summary > div:last-of-type { font-weight: 650; color: var(--price-link); }

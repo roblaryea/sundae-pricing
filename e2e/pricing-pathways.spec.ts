@@ -75,6 +75,7 @@ test('Core handoff links carry the selected Core intent without Crew-only fields
 
 test('desktop gutters match marketing and only the full-width comparison expands', async ({page}) => {
   await page.goto('/');
+  await expect(page.getByTestId("location-count")).toBeVisible();
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({width, height:960});
     const box = await page.locator('.pricing-workbench').boundingBox();

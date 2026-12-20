@@ -14,7 +14,7 @@ type Terms = typeof draft.policyExtensionRequired;
 export let reviewing = false;
 export let terms = draft.policyExtensionRequired;
 
-// Validate before changing any live values. The translated three-month offer
+// Validate before changing any live values. The translated offer
 // describes a specific billing model. Reject contradictory terms rather than
 // advertising a benefit which the published version cannot deliver.
 export function resolveOffer(source: LiveCatalogResponse, preview = previewHost) {
@@ -34,7 +34,8 @@ export function resolveOffer(source: LiveCatalogResponse, preview = previewHost)
     !money(offer.launchCreditGrantPercent) || offer.launchCreditGrantPercent > 100 ||
     !Number.isSafeInteger(offer.standardSites) || !Number.isSafeInteger(offer.approvedMaxSites) ||
     offer.standardSites < 1 || offer.approvedMaxSites < offer.standardSites ||
-    offer.launchCalendarMonths !== 3 || offer.paidCalendarMonths !== 12 ||
+    !Number.isSafeInteger(offer.launchCalendarMonths) || offer.launchCalendarMonths < 1 || offer.launchCalendarMonths > 12 ||
+    !Number.isSafeInteger(offer.paidCalendarMonths) || offer.paidCalendarMonths < 3 || offer.paidCalendarMonths > 36 || offer.paidCalendarMonths % 3 !== 0 ||
     ![offer.launchEligibleAddonPercentOfList, offer.launchExtraSitePercentOfList].every(
       n => money(n) && n <= 100 && Math.abs(Math.round(n * 100) - n * 100) < 1e-6) ||
     offer.launchRollover !== false || offer.paidCreditPacksDiscount !== 0 ||

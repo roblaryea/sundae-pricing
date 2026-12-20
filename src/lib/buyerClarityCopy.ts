@@ -1,3 +1,5 @@
+import { reviewing, terms } from './launchReview';
+import { getBuyerCopy } from './buyerCopy';
 import type { PricingLocale } from './locales';
 import type { BillingCycle } from '../data/pricing';
 type Pack = readonly [string,string,string,string,string,string,string,string];
@@ -57,5 +59,5 @@ const alsoIncluded: Record<PricingLocale,string> = {
 };
 export function getBuyerClarityCopy(locale: PricingLocale) {
  const [total,monthly,quarterly,annual,twoYear,bundleNote,standalone,review] = packs[locale];
- return {total,bundleNote,alsoIncluded:alsoIncluded[locale],standalone,review,payments:{monthly,annual_quarterly:quarterly,annual_upfront:annual,two_year_upfront:twoYear} satisfies Record<BillingCycle,string>};
+ return {total,bundleNote,alsoIncluded:alsoIncluded[locale],standalone,review,payments:{monthly,annual_quarterly:quarterly,annual_upfront:reviewing && terms.paidCalendarMonths!==12 ? getBuyerCopy(locale).terms[2] : annual,two_year_upfront:twoYear} satisfies Record<BillingCycle,string>};
 }

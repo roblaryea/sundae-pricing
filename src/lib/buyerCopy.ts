@@ -1,4 +1,4 @@
-import { reviewing } from './launchReview';
+import { reviewing, terms } from './launchReview';
 import { launchCopy } from './launchCopy';
 import type { PricingLocale } from './locales';
 import { buyerAuxiliaryCopy, getBuyerAuxiliaryActions } from './buyerAuxiliaryCopy';
@@ -67,7 +67,11 @@ const completedBuyerCopy: Partial<Record<PricingLocale, Partial<BuyerCopy>>> = {
 export function getBuyerCopy(locale: PricingLocale): BuyerCopy {
   const copy = standardCopy(locale);
   if (!reviewing) return copy;
-  return { ...copy, terms:[launchCopy(locale).monthly,...copy.terms.slice(1)] };
+  const monthly = launchCopy(locale).monthly;
+  const duration = monthly.split(/[·・]/)[0].trim();
+  const labels = copy.terms.slice(1).map((label,index) =>
+    terms.paidCalendarMonths===12 || index===2 ? label : label.replace(/^[^·・]+/,duration+' '));
+  return { ...copy, terms:[monthly,...labels] };
 }
 function standardCopy(locale: PricingLocale): BuyerCopy {
   const primary = translations[locale];

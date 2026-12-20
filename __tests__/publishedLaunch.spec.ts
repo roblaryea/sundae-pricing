@@ -27,3 +27,31 @@ it('uses draft rates only on the exact preview source, yielding to the next Admi
   expect(reviewing).toBe(false);
   expect(corePackages.core_foundation.firstUnitPrice).toBe(1195);
 });
+
+import { launchCopy } from '../src/lib/launchCopy';
+import { supportedLocales } from '../src/lib/locales';
+import { calculateBasketQuote } from '../src/lib/basketQuote';
+import { reviewCatalog } from '../src/lib/launchReview';
+
+it('reflects separate Admin shares of list price across languages and checkout', () => {
+  const next = reviewCatalog(source);
+  const launchOffer = {...structuredClone(draft.policyExtensionRequired),
+    launchEligibleAddonPercentOfList: 45, launchExtraSitePercentOfList: 35};
+  next.version!.commercialPolicy = {launchOffer};
+  try {
+    applyLiveCatalogValues(next);
+    for (const locale of supportedLocales) {
+      const rate = new Intl.NumberFormat(locale,{style:'percent'});
+      const {offer} = launchCopy(locale);
+      expect(offer).toContain(rate.format(0.45));
+      expect(offer).toContain(rate.format(0.35));
+    }
+    const q = calculateBasketQuote({v:2,layer:'core',corePackage:'core_growth',crewSkus:[],
+      locations:1,addOns:[],watchtowerModules:['events'],billingCycle:'monthly',employees:15,
+      operatingModels:[],payrollCountry:'',crossIntelligence:'none'});
+    expect(q.launch?.monthly).toBe(80.55);
+    launchOffer.launchEligibleAddonPercentOfList = 101;
+    expect(()=>applyLiveCatalogValues(next)).toThrow(/launch policy/);
+    expect(launchCopy('en').offer).toContain('45%');
+  } finally { applyLiveCatalogValues(source); }
+});

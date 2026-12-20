@@ -35,7 +35,8 @@ export function resolveOffer(source: LiveCatalogResponse, preview = previewHost)
     !Number.isSafeInteger(offer.standardSites) || !Number.isSafeInteger(offer.approvedMaxSites) ||
     offer.standardSites < 1 || offer.approvedMaxSites < offer.standardSites ||
     offer.launchCalendarMonths !== 3 || offer.paidCalendarMonths !== 12 ||
-    offer.launchEligibleAddonPercentOfList !== 50 || offer.launchExtraSitePercentOfList !== 50 ||
+    ![offer.launchEligibleAddonPercentOfList, offer.launchExtraSitePercentOfList].every(
+      n => money(n) && n <= 100 && Math.abs(Math.round(n * 100) - n * 100) < 1e-6) ||
     offer.launchRollover !== false || offer.paidCreditPacksDiscount !== 0 ||
     !Array.isArray(offer.eligibleLaunchOptions) || !schema.eligibleLaunchOptions.every(k=>offer.eligibleLaunchOptions.includes(k)))
     throw new Error('Invalid published launch policy');

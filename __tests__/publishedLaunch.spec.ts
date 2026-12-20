@@ -55,3 +55,27 @@ it('reflects separate Admin shares of list price across languages and checkout',
     expect(launchCopy('en').offer).toContain('45%');
   } finally { applyLiveCatalogValues(source); }
 });
+it('updates the launch, paid start, total and upfront charge from a published term',()=>{
+  const next=reviewCatalog(source);
+  const launchOffer={...structuredClone(draft.policyExtensionRequired),launchCalendarMonths:2,paidCalendarMonths:6};
+  next.version!.commercialPolicy={launchOffer};
+  try {
+    applyLiveCatalogValues(next);
+    for(const locale of supportedLocales){
+      const n=new Intl.NumberFormat(locale);
+      const t=launchCopy(locale);
+      expect(t.months,locale).toContain(n.format(2));
+      expect(t.startLabel,locale).toContain(n.format(3));
+      expect(t.rollout,locale).toContain(n.format(3));
+      expect(t.monthly,locale).toContain(n.format(6));
+      expect(t.total,locale).toContain(n.format(8));
+    }
+    const q=calculateBasketQuote({v:2,layer:'core',corePackage:'core_growth',crewSkus:[],
+      locations:1,addOns:[],watchtowerModules:['events'],billingCycle:'annual_upfront',employees:15,
+      operatingModels:[],payrollCountry:'',crossIntelligence:'none'});
+    expect(q.paymentAmount).toBeCloseTo(q.monthly*6);
+    expect(q.launch?.total).toBeCloseTo(q.paymentAmount+q.launch!.signing+2*q.launch!.monthly);
+    launchOffer.paidCalendarMonths=5;
+    expect(()=>applyLiveCatalogValues(next)).toThrow();
+  } finally {applyLiveCatalogValues(source);}
+});

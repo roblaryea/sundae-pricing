@@ -31,7 +31,6 @@ export function calculateBasketQuote(config: PricingIntent) {
   const subtotal = (core?.subtotal ?? 0) + (crew?.monthly ?? 0);
   const net = applyDiscounts(subtotal, profile, config.locations);
   const monthly = Math.round((net.total + employeeOverage) * 100) / 100;
-  const cadenceMonths = config.billingCycle === 'two_year_upfront' ? 24 : config.billingCycle === 'annual_upfront' ? 12 : config.billingCycle === 'annual_quarterly' ? 3 : 1;
   const implementation = resolveImplementationFee([...(core ? [core.implementation.classId] : []), ...(crew ? [crew.implementation.classId] : [])]);
   const specialistScoping = config.addOns.some((id) => id.startsWith('concept_'));
   const payrollNeedsScoping = Boolean(crew?.selectedSkus.includes('crew_payroll'));
@@ -59,10 +58,11 @@ export function calculateBasketQuote(config: PricingIntent) {
     monthly: optionCharge + (staffUnknown ? 0 : employeeOverage),
     total: Math.round((setup.fee + months*(optionCharge+(staffUnknown?0:employeeOverage)) + terms.paidCalendarMonths*monthly)*100)/100,
   } : null;
+  const cadenceMonths = config.billingCycle === 'two_year_upfront' ? 24 : config.billingCycle === 'annual_upfront' ? (launch ? terms.paidCalendarMonths : 12) : config.billingCycle === 'annual_quarterly' ? 3 : 1;
   return {
     launch, core, crew, subtotal, monthly, annual: monthly * 12,
     averageMonthlyPerLocation: config.locations > 1 && !enterprise && !needsCrewSelection ? Math.round(monthly / config.locations * 100) / 100 : null,
-    cadenceMonths, paymentAmount: monthly * cadenceMonths,
+    cadenceMonths, paymentAmount: Math.round(monthly * 100) * cadenceMonths / 100,
     discounts: net.discounts, implementation,
     includedEmployees, excessEmployees, employeeOverage, employeeRate: rate,
     workforceUnknown: Boolean(crew && config.employees === null), specialistScoping, payrollNeedsScoping,

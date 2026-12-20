@@ -1,0 +1,44 @@
+name: Public site review
+on:
+  push:
+    branches: ['codex/restaurant-experience-20261217']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: visual-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      VITE_PRICING_CATALOG_URL: 'http://127.0.0.1:4173'
+      VITE_REQUIRE_LIVE_PRICING: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build --ignore-scripts
+      - name: Test public pages in Chromium
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/site.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          curl -fsS --retry-connrefused --retry 8 --retry-delay 2 http://127.0.0.1:4173/ >/dev/null || { cat /tmp/site.log; exit 1; }
+          status=0
+          node scripts/visual-matrix.mjs --site pricing --base http://127.0.0.1:4173 --all --workers 4 --fixture __tests__/fixtures/published-policy-20261010.json --out review/standard || status=1
+          node scripts/visual-matrix.mjs --site pricing --base http://127.0.0.1:4173 --all --workers 4 --fixture __tests__/fixtures/published-policy-20261010.json --out review/reduced --reduced || status=1
+          exit $status
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: pricing-browser-review
+          path: review
+          retention-days: 7

@@ -13,14 +13,14 @@ import { getImplementationPlanningCopy } from '../../lib/implementationPlanningC
 import type { BasketQuote } from '../../lib/basketQuote';
 
 /** Results remain visible; assumptions and methodology expand independently. */
-export function ROISimulator() {
+export function ROISimulator({ comparing = false }: { comparing?: boolean } = {}) {
   const { quote, config } = useBuyerQuote();
   // A custom planning cost belongs to this quote only, never a different plan
   // or a newly published implementation policy. It is not a handoff field.
-  return <ROIWorkspace key={JSON.stringify([config, quote.implementation])} pricing={quote}/>;
+  return <ROIWorkspace key={JSON.stringify([config, quote.implementation])} pricing={quote} comparing={comparing}/>;
 }
 
-function ROIWorkspace({ pricing }: { pricing: BasketQuote }) {
+function ROIWorkspace({ pricing, comparing }: { pricing: BasketQuote; comparing: boolean }) {
   const { locale } = useLocale();
   const copy = getRoiCopy(locale);
   const ui = getRoiPresentationCopy(locale);
@@ -97,13 +97,13 @@ function ROIWorkspace({ pricing }: { pricing: BasketQuote }) {
         <button type="button" disabled={setupDraft === null} onClick={() => setSetupDraft(null)}>{setupCopy.reset}</button>
         <p id={`${setupInputId}-note`}>{setupCopy.planningNote}</p>
       </div>
-      <details className="roi-disclosure roi-extra-inputs">
+      {!comparing && <details className="roi-disclosure roi-extra-inputs">
         <summary><span>{ui.cashTitle}</span><ChevronDown size={16} aria-hidden/></summary>
         <p>{ui.cashNote}</p>
         <div className="roi-input-grid">
           <NumberField label={ui.tools} value={roiInputs.replaceableSystemsSpend || 0} step={100} onChange={value => setROIInputs({ replaceableSystemsSpend: value })}/>
         </div>
-      </details>
+      </details>}
       <details className="roi-disclosure roi-extra-inputs">
         <summary><span>{ui.capacity}</span><ChevronDown size={16} aria-hidden/></summary>
         <p>{ui.capacityNote}</p>

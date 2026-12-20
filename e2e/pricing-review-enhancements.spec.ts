@@ -1,3 +1,4 @@
+import { chooseLanguage } from './language';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
@@ -13,20 +14,20 @@ test.beforeEach(async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('sundae_cookie_consent','declined'));
 });
 
-test('overview average follows the exact basket while cards round and explain the applied discount', async ({page}) => {
-  await page.goto('/');
+test('overview average follows the exact basket while cards match and explain the applied discount', async ({page}) => {
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('location-count').fill('120');
   const card = page.getByTestId('card-core_foundation');
-  await expect(card.locator('.average-price-amount')).toHaveText('$127');
-  await expect(card.locator('.plan-total')).toContainText('$15,290/mo');
+  await expect(card.locator('.average-price-amount')).toHaveText('$127.42');
+  await expect(card.locator('.plan-total')).toContainText('$15,290.25/mo');
   await expect(card).toContainText('Includes 5% volume discount');
   await expect(page.getByTestId('decision-total')).toHaveText('$15,290.25/mo');
   await expect(page.getByTestId('decision-average')).toContainText('Average $127.42 per location / month');
   const averageSize=await page.getByTestId('decision-average').locator('strong').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
   const totalSize=await page.getByTestId('decision-total').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
-  expect(averageSize).toBeGreaterThan(totalSize);
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
-  await page.getByRole('button',{name:'Manage a franchise network',exact:true}).click();
+  expect(totalSize).toBeGreaterThan(averageSize);
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();
+  await page.getByTestId('business-model-franchise').click();
   const extension=page.locator('.extension-toggle').filter({hasText:'Franchise'});
   await expect(extension).toContainText('+$6,431.50/mo');
   await expect(extension).toContainText('Includes 5% volume discount');
@@ -53,12 +54,12 @@ test('unavailable Starter has no price and setup guidance follows the selected C
   await page.getByRole('button',{name:'Add employee count to complete your estimate',exact:true}).click();
   await page.getByLabel('Unique employees across your locations').fill('2405');
   await expect(page.getByTestId('step-region')).toContainText('Additional employees');
-  await page.getByRole('button',{name:/Choose your plan/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Choose your plan/}).click();
   await expect(page.getByTestId('card-operating_suite')).not.toContainText('Add employee count');
 });
 
 test('setup guidance follows the selected pricing rail', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await expect(page.getByTestId('setup-guide')).toContainText('One-time setup:');
   await expect(page.getByTestId('setup-guide')).not.toContainText('Crew Starter');
   await page.getByTestId('pricing-tab-both').click();
@@ -165,25 +166,25 @@ test('selected product summary retains imported extras, discounts and custom wor
 });
 
 test('mobile keeps plan descriptions and a complete non-scrolling comparison', async ({page}) => {
-  await page.setViewportSize({width:390,height:844}); await page.goto('/');
+  await page.setViewportSize({width:390,height:844}); await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await expect(page.locator('.plan-card:visible')).toHaveCount(1);
   await expect(page.locator('.plan-purpose:visible')).toContainText('See your profit');
   await page.getByTestId('mobile-core-plan').selectOption('core_performance');
   await expect(page.locator('.plan-purpose:visible')).toContainText('forecasting included');
   await page.getByTestId('plan-comparison-details').locator('summary').click();
   await page.getByTestId('comparison-plan').selectOption('core_performance');
-  await expect(page.locator('.comparison-mobile')).toContainText('Purchasing Analytics');
+  await expect(page.locator('.comparison-mobile')).toContainText('Purchasing and suppliers');
   await expect(page.locator('.comparison-mobile')).toContainText('Guest CRM Intelligence');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
 test('supported locales retain prices, localized notices and a usable mobile viewport', async ({page}) => {
-  await page.setViewportSize({width:390,height:844}); await page.goto('/');
+  await page.setViewportSize({width:390,height:844}); await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('location-count').fill('120');
   for (const locale of supportedLocales) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     await expect(page.locator('.selection-memory')).toHaveText(buyerReviewCopy[locale].saved);
-    await expect(page.locator('header select')).toHaveValue(locale);
+    await expect(page.locator('header select').first()).toHaveValue(locale);
     const browserAmount = await page.evaluate((value) => new Intl.NumberFormat(value.locale,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(value.amount), { locale, amount: 15290.25 });
     await expect(page.getByTestId('decision-total')).toContainText(browserAmount);
     await expect(page.getByTestId('decision-average')).toBeVisible();
@@ -193,9 +194,9 @@ test('supported locales retain prices, localized notices and a usable mobile vie
   }
 });
 
-test('375px decision bar leads with the average and keeps the total readable', async ({page}) => {
+test('375px decision bar keeps both prices readable in order', async ({page}) => {
   await page.setViewportSize({width:375,height:812});
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   for (const locations of [8,120]) {
     await page.getByTestId('location-count').fill(String(locations));
     const total = page.getByTestId('decision-total');
@@ -205,19 +206,19 @@ test('375px decision bar leads with the average and keeps the total readable', a
     const totalBox = await total.boundingBox();
     const averageBox = await average.boundingBox();
     expect(totalBox && averageBox).toBeTruthy();
-    expect(averageBox!.x + averageBox!.width).toBeLessThanOrEqual(totalBox!.x);
+    expect(totalBox!.y + totalBox!.height).toBeLessThanOrEqual(averageBox!.y + 1);
     const totalSize = await total.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     const averageSize = await average.locator('strong').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(averageSize).toBeGreaterThan(totalSize);
+    expect(totalSize).toBeGreaterThan(averageSize);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
 });
 
 test('Crew payroll uses a controlled country list and large workforces route to sales', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();
   await page.getByTestId('preset-operating_suite').click();
-  await page.getByRole('button',{name:'Refine this plan',exact:true}).click();
+  await page.getByRole('button',{name:'Continue to customise',exact:true}).click();
   const country = page.getByLabel('Payroll country',{exact:true});
   await expect(country.locator('option[value="ZZ"]')).toHaveCount(0);
   await expect(country.locator('option').filter({hasText:'Australia'})).toContainText('availability to confirm');
@@ -230,9 +231,9 @@ test('Crew payroll uses a controlled country list and large workforces route to 
 test('eligibility and workforce safety notices follow all 25 selected languages', async ({page}) => {
   await page.setViewportSize({width:375,height:812});
   await page.goto(`/simulator?cfg=${encodePricingIntent({...base,locations:3,layer:'both',corePackage:'core_margin',crewSkus:['crew_operations','crew_scheduling','crew_tna','crew_payroll'],employees:100001,payrollCountry:'AU'})}`);
-  await page.getByRole('button',{name:/Refine your needs/}).click();
+  await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
   for (const locale of supportedLocales) {
-    await page.locator('header select').selectOption(locale);
+    await chooseLanguage(page, locale);
     const copy = buyerReviewCopy[locale];
     await expect(page.locator('.availability-note')).toHaveText(copy.watchtowerAvailability);
     await expect(page.locator('#payroll-country option[value="AU"]')).toContainText(copy.payrollAvailability);
@@ -247,27 +248,32 @@ test('eligibility and workforce safety notices follow all 25 selected languages'
   }
 });
 
-test('header reviews the current plan and Start over removes remembered choices', async ({page}) => {
+test('header customises the current plan and Start over removes remembered choices', async ({page}) => {
   await page.goto(`/simulator?cfg=${encodePricingIntent({...base,locations:3,corePackage:'core_growth',addOns:['concept_franchise'],operatingModels:['franchise']})}`);
+  await expect(page.getByTestId('basket-total')).toContainText('$3,190');
   await page.getByRole('link',{name:'Pricing',exact:true}).first().click();
   await expect(page.locator('.selection-memory')).toContainText('saved in this browser');
-  await page.getByRole('link',{name:'Review estimate',exact:true}).click();
+  await page.getByRole('link',{name:'Continue to customise',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Refine your needs',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Review your estimate',exact:true})).toBeVisible();
   await expect(page.getByTestId('basket-total')).toContainText('$3,190');
   await page.getByRole('button',{name:'Start over',exact:true}).click();
-  await expect(page.getByTestId('location-count')).toHaveValue('1');
-  await expect(page.getByTestId('decision-total')).toHaveText('$1,195/mo');
+  await expect(page.getByTestId('location-count')).toHaveValue('');
+  await expect(page.getByTestId('decision-total')).toHaveCount(0);
   await page.reload();
+  await expect(page.getByTestId('location-count')).toHaveValue('');
+  await page.getByTestId('location-count').fill('1');
   await expect(page.getByTestId('decision-total')).toHaveText('$1,195/mo');
 });
 
 for (const plan of ['core_growth','core_performance'] as const) {
   test(`${plan} exposes and preserves Watchtower selections`, async ({page}) => {
     await page.goto(`/simulator?cfg=${encodePricingIntent({...base,locations:3,corePackage:plan})}`);
-    await page.getByRole('button',{name:/Refine your needs/}).click();
-    await page.locator('.optional-upgrades > summary').click();
+    await page.locator('.buyer-progress').getByRole('button',{name:/Refine your needs/}).click();
+    await expect(page.locator('.optional-upgrades')).toBeVisible();
     await page.getByRole('checkbox',{name:/^Add market intelligence(?: |$)/}).check();
-    await page.getByRole('button',{name:'Review estimate',exact:true}).click();
+    await page.getByRole('button',{name:'Skip to estimate',exact:true}).click();
     await expect(page.getByTestId('step-region')).toContainText('Watchtower Bundle');
   });
 }
@@ -275,11 +281,11 @@ for (const plan of ['core_growth','core_performance'] as const) {
 for (const mobile of [false,true]) {
   test(`${mobile ? 'mobile' : 'desktop'} buyer controls have accessible names and pass axe`, async ({page}) => {
     if(mobile) await page.setViewportSize({width:390,height:844});
-    await page.goto('/'); await expect(page.getByTestId('decision-total')).toBeVisible();
+    await page.goto('/'); await page.getByTestId('location-count').fill('1'); await expect(page.getByTestId('decision-total')).toBeVisible();
     await page.getByTestId('pricing-tab-both').click();
     const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
-    await page.getByRole('button',{name:'Refine this plan',exact:true}).press('Enter');
+    await page.getByRole('button',{name:'Continue to customise',exact:true}).press('Enter');
     await expect(page.getByTestId('step-region')).toBeFocused();
     const refine=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
     expect(refine.violations).toEqual([]);

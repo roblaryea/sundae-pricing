@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { encodePricingIntent, type PricingIntent } from '../src/lib/pricingIntent';
 
-const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-v1.8.2.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../__tests__/fixtures/published-policy-20261010.json', import.meta.url), 'utf8'));
 const core: PricingIntent = {
   v: 2, layer: 'core', corePackage: 'core_foundation', locations: 1,
   addOns: [], watchtowerModules: [], crewSkus: [], crossIntelligence: 'none',
@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('monthly totals and averages stay aligned at one, eight and 120 locations', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   for (const locations of [1, 8, 120]) {
     await page.getByTestId('location-count').fill(String(locations));
     await expect(page.getByTestId('decision-total')).toBeVisible();
@@ -35,12 +35,16 @@ test('monthly totals and averages stay aligned at one, eight and 120 locations',
 });
 
 test('Crew Starter enforces its five-location limit and hides an unavailable price', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();
   await page.getByTestId('preset-lite').click();
   await page.getByTestId('location-count').fill('8');
   await page.getByTestId('location-count').press('Tab');
-  await expect(page.getByTestId('location-count')).toHaveValue('5');
+  await expect(page.getByTestId('location-count')).toHaveValue('8');
+  await expect(page.getByTestId('preset-lite')).toBeDisabled();
+  await expect(page.getByTestId('preset-lite')).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByTestId('setup-guide')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Skip to estimate',exact:true})).toBeDisabled();
   await page.getByTestId('pricing-tab-core').click();
   await page.getByTestId('location-count').fill('8');
   await page.getByTestId('pricing-tab-crew').click();
@@ -49,10 +53,10 @@ test('Crew Starter enforces its five-location limit and hides an unavailable pri
 });
 
 test('large Crew workforces become a sales conversation instead of a huge self-serve quote', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/'); await page.getByTestId('location-count').fill('1');
   await page.getByTestId('pricing-tab-crew').click();
   await page.getByTestId('preset-operating_suite').click();
-  await page.getByRole('button', { name: 'Refine this plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue to customise', exact: true }).click();
   await page.getByLabel('Unique employees across your locations').fill('100001');
   await expect(page.getByText('Contact Sales', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('For teams above 100,000 employees', { exact: false })).toBeVisible();

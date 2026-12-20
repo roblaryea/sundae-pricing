@@ -8,7 +8,7 @@ import { calculateBasketQuote } from '../lib/basketQuote';
 import type { PricingIntent } from '../lib/pricingIntent';
 import { buyerReviewCopy } from '../lib/buyerReviewCopy';
 
-export function useBuyerQuote() {
+export function useBuyerConfiguration() {
   const state = useConfiguration();
   const live = useLivePricingCatalog();
   const config: PricingIntent = {
@@ -20,11 +20,15 @@ export function useBuyerQuote() {
     billingCycle: state.billingCycle, operatingModels: state.operatingModels,
     employees: state.employees ?? null, payrollCountry: state.payrollCountry ?? '',
   };
+  return { state, config, live };
+}
+export function useBuyerQuote() {
+  const { state, config, live } = useBuyerConfiguration();
   const quote = calculateBasketQuote(config);
   if(live.catalog && !live.policyCoverage?.implementation) quote.implementation = { ...quote.implementation, requiresScoping: true };
   return { state, config, quote, live };
 }
 export function useBuyerFormatting() {
   const { locale, messages } = useLocale();
-  return { locale, messages, copy: getBuyerCopy(locale), journey: getBuyerJourneyCopy(locale), reviewCopy: buyerReviewCopy[locale], money: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n), cardMoney: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n) };
+  return { locale, messages, copy: getBuyerCopy(locale), journey: getBuyerJourneyCopy(locale), reviewCopy: buyerReviewCopy[locale], money: (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n) };
 }

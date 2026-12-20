@@ -1,0 +1,463 @@
+{
+  "sourceVersion": "v1.8.2-policy-20261009",
+  "sourceId": "de526f40-6af7-48d0-8c42-8980870b0acd",
+  "catalogChanges": {
+    "tiers/foundation": {
+      "old": 1195,
+      "basePrice": 595,
+      "perLocationPrice": 375,
+      "locationBands": [
+        [
+          1,
+          595
+        ],
+        [
+          3,
+          375
+        ],
+        [
+          5,
+          275
+        ],
+        [
+          10,
+          175
+        ],
+        [
+          25,
+          150
+        ],
+        [
+          50,
+          125
+        ],
+        [
+          100,
+          115
+        ],
+        [
+          150,
+          110
+        ],
+        [
+          250,
+          105
+        ],
+        [
+          251,
+          100
+        ]
+      ]
+    },
+    "tiers/margin": {
+      "old": 1650,
+      "basePrice": 850,
+      "perLocationPrice": 510,
+      "locationBands": [
+        [
+          1,
+          850
+        ],
+        [
+          3,
+          510
+        ],
+        [
+          5,
+          380
+        ],
+        [
+          10,
+          245
+        ],
+        [
+          25,
+          210
+        ],
+        [
+          50,
+          175
+        ],
+        [
+          100,
+          165
+        ],
+        [
+          150,
+          155
+        ],
+        [
+          250,
+          145
+        ],
+        [
+          251,
+          140
+        ]
+      ]
+    },
+    "tiers/growth": {
+      "old": 1925,
+      "basePrice": 985,
+      "perLocationPrice": 565,
+      "locationBands": [
+        [
+          1,
+          985
+        ],
+        [
+          3,
+          565
+        ],
+        [
+          5,
+          425
+        ],
+        [
+          10,
+          260
+        ],
+        [
+          25,
+          225
+        ],
+        [
+          50,
+          190
+        ],
+        [
+          100,
+          180
+        ],
+        [
+          150,
+          170
+        ],
+        [
+          250,
+          160
+        ],
+        [
+          251,
+          150
+        ]
+      ]
+    },
+    "tiers/performance": {
+      "old": 2980,
+      "basePrice": 1500,
+      "perLocationPrice": 890,
+      "locationBands": [
+        [
+          1,
+          1500
+        ],
+        [
+          3,
+          890
+        ],
+        [
+          5,
+          668
+        ],
+        [
+          10,
+          409
+        ],
+        [
+          25,
+          348
+        ],
+        [
+          50,
+          290
+        ],
+        [
+          100,
+          275
+        ],
+        [
+          150,
+          255
+        ],
+        [
+          250,
+          245
+        ],
+        [
+          251,
+          230
+        ]
+      ]
+    },
+    "modules/foresight": {
+      "old": 495,
+      "basePrice": 295,
+      "perLocationPrice": 65,
+      "locationBands": [
+        [
+          1,
+          295
+        ],
+        [
+          10,
+          65
+        ],
+        [
+          25,
+          55
+        ],
+        [
+          50,
+          45
+        ],
+        [
+          100,
+          35
+        ]
+      ]
+    },
+    "modules/crew_catering": {
+      "old": 349,
+      "basePrice": 249,
+      "perLocationPrice": 69,
+      "locationBands": [
+        [
+          1,
+          249
+        ],
+        [
+          10,
+          69
+        ],
+        [
+          50,
+          59
+        ],
+        [
+          100,
+          49
+        ]
+      ]
+    },
+    "modules/crew_production": {
+      "old": 595,
+      "basePrice": 449,
+      "perLocationPrice": 95,
+      "locationBands": [
+        [
+          1,
+          449
+        ],
+        [
+          10,
+          95
+        ],
+        [
+          25,
+          80
+        ],
+        [
+          50,
+          65
+        ],
+        [
+          100,
+          50
+        ]
+      ]
+    },
+    "modules/hotel_fb_analytics": {
+      "old": 395,
+      "basePrice": 295,
+      "perLocationPrice": 85,
+      "locationBands": [
+        [
+          1,
+          295
+        ],
+        [
+          10,
+          85
+        ],
+        [
+          25,
+          72
+        ],
+        [
+          50,
+          60
+        ],
+        [
+          100,
+          48
+        ]
+      ]
+    },
+    "modules/franchise_intelligence": {
+      "old": 595,
+      "basePrice": 395,
+      "perLocationPrice": 75,
+      "locationBands": [
+        [
+          1,
+          395
+        ],
+        [
+          10,
+          75
+        ],
+        [
+          25,
+          65
+        ],
+        [
+          50,
+          55
+        ],
+        [
+          100,
+          45
+        ]
+      ]
+    },
+    "modules/cloud_kitchen": {
+      "old": 395,
+      "basePrice": 249,
+      "perLocationPrice": 69,
+      "locationBands": [
+        [
+          1,
+          249
+        ],
+        [
+          10,
+          69
+        ],
+        [
+          25,
+          59
+        ],
+        [
+          50,
+          49
+        ],
+        [
+          100,
+          39
+        ]
+      ]
+    },
+    "modules/rental_commissary": {
+      "old": 395,
+      "basePrice": 295,
+      "perLocationPrice": 75,
+      "locationBands": [
+        [
+          1,
+          295
+        ],
+        [
+          10,
+          75
+        ],
+        [
+          25,
+          65
+        ],
+        [
+          50,
+          55
+        ],
+        [
+          100,
+          45
+        ]
+      ]
+    },
+    "watchtower/competitive": {
+      "old": 549,
+      "basePrice": 399,
+      "perLocationPrice": 69,
+      "locationBands": null
+    },
+    "watchtower/events": {
+      "old": 249,
+      "basePrice": 179,
+      "perLocationPrice": 39,
+      "locationBands": null
+    },
+    "watchtower/trends": {
+      "old": 299,
+      "basePrice": 199,
+      "perLocationPrice": 29,
+      "locationBands": null
+    },
+    "watchtower/bundle": {
+      "old": 899,
+      "basePrice": 649,
+      "perLocationPrice": 109,
+      "locationBands": null
+    },
+    "addons/cross_intelligence_pro": {
+      "oldCoreRates": {
+        "foundation": 199,
+        "margin": 199,
+        "growth": 199,
+        "performance": 199
+      },
+      "pricing_by_tier": {
+        "foundation": 129,
+        "margin": 129,
+        "growth": 129,
+        "performance": 129
+      }
+    }
+  },
+  "policyExtensionRequired": {
+    "coreSetup": {
+      "foundation": 495,
+      "margin": 795,
+      "growth": 995,
+      "performance": 1495
+    },
+    "crewSetup": {
+      "crew_lite": 0,
+      "crew_scheduling": 395,
+      "crew_schedule_time_bundle": 595,
+      "crew_operations": 995,
+      "crew_operations+crew_tna": 1195,
+      "crew_operations+crew_people_intelligence": 1495,
+      "crew_suite_bundle": 1995,
+      "crew_complete_bundle": 2495
+    },
+    "secondPackagePercent": 75,
+    "roundCombinedUpToUSD": 5,
+    "additionalSiteWithinLaunchUSD": 100,
+    "replicatedSiteAfterLaunchScopeUSD": 50,
+    "standardSites": 10,
+    "approvedMaxSites": 20,
+    "launchCalendarMonths": 3,
+    "paidCalendarMonths": 12,
+    "launchExtraSitePercentOfList": 50,
+    "launchEligibleAddonPercentOfList": 50,
+    "launchCreditGrantPercent": 50,
+    "launchRollover": false,
+    "paidCreditPacksDiscount": 0,
+    "eligibleLaunchOptions": [
+      "foresight",
+      "hotel_fb_analytics",
+      "crew_catering",
+      "franchise_intelligence",
+      "crew_production",
+      "cloud_kitchen",
+      "rental_commissary",
+      "watchtower_competitive",
+      "watchtower_events",
+      "watchtower_trends",
+      "watchtower_bundle",
+      "cross_intelligence_pro"
+    ],
+    "changeOrderRequiresPriorSignedCap": true
+  }
+}

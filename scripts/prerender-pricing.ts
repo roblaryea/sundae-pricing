@@ -2,13 +2,15 @@ import { createServer } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { applyLiveCatalogValues, validatePublishedCatalog, type LiveCatalogResponse } from '../src/data/livePricing';
 import { corePackages, CORE_PACKAGE_IDS } from '../src/data/pricing';
+import { launchCopy } from '../src/lib/launchCopy';
+import { reviewing } from '../src/lib/launchReview';
 import { buyerPlanCopy } from '../src/lib/buyerPlanCopy';
 import { CREW_PRESETS } from '../src/lib/crewPricing';
 import { supportedLocales, localeDirection, type PricingLocale } from '../src/lib/locales';
 import { getBuyerCopy } from '../src/lib/buyerCopy';
 import { getPricingMetadata, pricingLocaleUrl, SOCIAL_IMAGE } from '../src/lib/pricingMetadata';
 
-const response = await fetch(process.env.PRICING_SNAPSHOT_URL || 'https://pricing.sundae.io/api/pricing/catalog/active', { signal: AbortSignal.timeout(15000) });
+const response = await fetch(process.env.PRICING_SNAPSHOT_URL || 'https://www.sundae.io/api/pricing/catalog', { signal: AbortSignal.timeout(15000) });
 if (!response.ok) throw new Error(`Cannot generate a published pricing snapshot: ${response.status}`);
 const catalogue = await response.json() as LiveCatalogResponse;
 // Builds have no browser hostname: explicitly enforce the hosted catalogue gate.
@@ -26,6 +28,7 @@ function render(locale: PricingLocale, simulator = false) {
   const copy = getBuyerCopy(locale);
   const meta = getPricingMetadata(locale, simulator);
   const discoveryFallback = `<section aria-label="Sundae Core + Crew" style="max-width:1120px;margin:auto;padding:32px;font-family:var(--font-sans),sans-serif;color:#fbf8f4;background:#2A231C">
+    ${reviewing ? `<h2>${escape(launchCopy(locale).title)}</h2><p>${escape(launchCopy(locale).offer)}</p>` : ''}
     <h2>Sundae Core</h2><ul>${CORE_PACKAGE_IDS.map((id,i) => `<li><h3>${escape(corePackages[id].name)}</h3><p>${escape(buyerPlanCopy[locale].purposes[i])}</p></li>`).join('')}</ul>
     <h2>Sundae Crew</h2><ul>${CREW_PRESETS.map(p=>`<li>${escape(p.label)}</li>`).join('')}</ul>
     <p>${escape(copy.exclusions)}</p><p>${escape(copy.intentNote)}</p>

@@ -1,3 +1,4 @@
+import { estimateJourney } from '../../lib/estimateJourney';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -13,10 +14,25 @@ import { localizeTierName } from '../../lib/pricingI18n';
 import type { ReactNode } from 'react';
 
 /** The same non-price heading is available before the catalogue and afterward. */
-export function PricingHero() {
+export function PricingHero({ enterprise = false }: { enterprise?: boolean } = {}) {
   const { locale, messages } = useLocale();
   const copy = getBuyerCopy(locale);
-  return <section className="pricing-hero"><div><p className="pricing-eyebrow">SUNDAE / {messages.header.pricing}</p><p className="pricing-brand-signature">{brandSignature[locale]}</p><h1>{copy.title}</h1><p>{copy.subtitle}</p></div><a href="#plan-comparison" className="hero-note">Core · Crew · Core + Crew<ArrowRight size={16}/></a></section>;
+  return (
+    <><section className="pricing-hero">
+      <div>
+        <p className="pricing-eyebrow">{messages.header.pricing} &nbsp; / &nbsp; USD</p>
+        <p className="pricing-brand-signature">{brandSignature[locale]}</p>
+        <h1>{copy.title}</h1>
+        <p>{copy.subtitle}</p>
+      </div>
+      <a href="#plan-comparison" className="hero-note">Core · Crew · Core + Crew<ArrowRight size={16}/></a>
+    </section>
+    <ol className="estimate-route">
+      {[copy.choose, copy.refine, enterprise ? copy.details : estimateJourney(locale).compare, copy.review].map((label, i) =>
+        <li key={i} aria-current={i === 0 ? 'step' : undefined}><span>0{i+1}</span>{label}</li>)}
+    </ol>
+    </>
+  );
 }
 
 /** Structural placeholders only: no quote calculation, pricing controls, or
@@ -32,6 +48,7 @@ export function PricingPending({ status }: { status: ReactNode }) {
     : CORE_PACKAGE_IDS.map((id,i) => ({id, name:localizeTierName(corePackages[id].name,locale).replace(/^Core /,''), purpose:buyerPlanCopy[locale].purposes[i]}));
   const selected = crew ? plans[0].id : config.corePackage;
   return <div className="buyer-page pricing-pending" aria-busy="true" data-testid="pricing-pending">
+    <div className="pricing-workbench"><div className="pricing-options">
     {pathname.replace(/\/+$/, '') === '/simulator'
       ? <div className="section-title step-title"><p className="pricing-eyebrow">{messages.header.simulator}</p><h1>{copy.review}</h1></div>
       : <PricingHero/>}
@@ -55,5 +72,6 @@ export function PricingPending({ status }: { status: ReactNode }) {
       <details className="comparison-section pricing-disclosure"><summary>{copy.compare}</summary></details>
       <section className="setup-guide"><h3>{getImplementationPlanningCopy(locale).estimatedSetup}</h3><p><span className="pricing-placeholder">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p><p className="pricing-caption">{getImplementationPlanningCopy(locale).scopeNote}</p><details className="pricing-disclosure"><summary>{copy.setup}</summary></details></section>
     </div>
+    </div></div>
   </div>;
 }

@@ -1,62 +1,54 @@
-import { rememberPricingStepForReturn } from '../lib/pricingNavigationHistory';
+import { useId, useState, type ReactNode } from 'react';
+import { ArrowRight, ChevronDown, Globe2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { rememberPricingStepForReturn } from '../lib/pricingNavigationHistory';
 import { LEGAL, getMarketingUrl } from '../config/legal';
-import { useLocale } from '../contexts/LocaleContext';
+import { localeNames, supportedLocales, useLocale, type PricingLocale } from '../contexts/LocaleContext';
 import { Logo } from './Brand/Logo';
-import { siteNavLabels, siteNavLinks } from '../lib/siteNavLabels';
+import { siteNavLabels } from '../lib/siteNavLabels';
+import { core, paths } from '../lib/siteMenu';
+import menuCopy from '../lib/siteMenuCopy.json';
 import { siteAccessibilityCopy } from '../lib/siteAccessibilityCopy';
-import { brandSignature } from '../lib/brandSignature';
+import { brandClauses } from '../lib/brandSignature';
+import './SiteFooter.css';
 
-// Footer chrome intentionally mirrors the marketing site's footer structure
-// (brand lockup + tagline + social + link nav + legal bar) so pricing.sundae.io
-// reads as the same site, not a separate product. Uses only existing localized
-// strings (messages.header.* / messages.footer.*) - no new i18n keys.
+function FooterGroup({ label, href, children }: { label: string; href?: string; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const parent = href && <a href={href}>{label}<ArrowRight size={15} aria-hidden/></a>;
+  return <section>
+    <h3>{parent || label}</h3>
+    <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      {label}<ChevronDown size={18} aria-hidden/>
+    </button>
+    <div id={id} data-expanded={expanded}>
+      {parent && <div className="footer-parent">{parent}</div>}
+      {children}
+    </div>
+  </section>;
+}
+
 export function SiteFooter() {
-  const { messages, locale } = useLocale();
+  const { messages, locale, setLocale } = useLocale();
   const chromeCopy = siteAccessibilityCopy[locale];
-  const currentYear = new Date().getFullYear();
-
-  const links = [
-    { label: messages.header.simulator, kind: 'route' as const, to: '/simulator' },
-    // Marketing-site destinations. Without these the pricing site is a dead end
-    // on mobile, where the header nav is hidden: the logo was the only way back.
-    ...siteNavLinks.map((link) => ({
-      label: siteNavLabels[locale][link.key],
-      kind: 'external' as const,
-      href: 'pricing' in link ? 'https://pricing.sundae.io/' : getMarketingUrl(link.path, locale),
-    })),
-    { label: siteNavLabels[locale].about, kind: 'external' as const, href: getMarketingUrl('/about', locale) },
-    { label: messages.footer.demo, kind: 'external' as const, href: getMarketingUrl('/demo', locale) },
-    { label: messages.footer.contact, kind: 'external' as const, href: getMarketingUrl('/contact', locale) },
-    { label: messages.footer.privacy, kind: 'external' as const, href: getMarketingUrl('/privacy', locale) },
-    { label: messages.footer.terms, kind: 'external' as const, href: getMarketingUrl('/terms', locale) },
-  ];
-
-  const linkClass = 'min-w-0 break-words text-sm text-sundae-muted hover:text-white transition-colors';
+  const labels = siteNavLabels[locale];
+  const [headline, tagline, outcome] = brandClauses[locale];
+  const url = (path: string) => getMarketingUrl(path, locale);
+  const list = (group: keyof typeof paths) => <ul>{paths[group].map((path, i) =>
+    <li key={path}><a href={url(path)}>{group === 'core' ? core[i] : menuCopy[locale][group][i]}</a></li>
+  )}</ul>;
 
   return (
-    <footer onClickCapture={rememberPricingStepForReturn} className="border-t border-white/[0.08] bg-sundae-dark mt-16" role="contentinfo">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 lg:py-14">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-10">
-          {/* Brand */}
-          <div className="max-w-sm">
-            <a
-              href={getMarketingUrl('/', locale)}
-              aria-label={chromeCopy.home}
-              className="inline-block transition-opacity hover:opacity-80"
-            >
-              <Logo size="md" />
-            </a>
-            <p className="text-sm text-sundae-muted mt-4 leading-relaxed">
-              {brandSignature[locale]}
-            </p>
-            {/* Social */}
-            <div className="flex items-center gap-3 mt-5">
+    <footer onClickCapture={rememberPricingStepForReturn} className="pricing-footer">
+      <div className="footer-inner">
+        <div className="footer-signature">
+          <a href={url('/')} aria-label={chromeCopy.home}><Logo size="lg"/></a>
+          <p><span>{headline}</span>{' '}<span>{tagline}</span>{' '}<em>{outcome}</em></p>
+          <div className="footer-social">
               <a
                 href="https://x.com/sundae_io"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sundae-muted hover:text-white transition-colors"
                 aria-label="Sundae · X"
               >
                 <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -67,7 +59,6 @@ export function SiteFooter() {
                 href="https://www.linkedin.com/company/sundae-io/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sundae-muted hover:text-white transition-colors"
                 aria-label="Sundae · LinkedIn"
               >
                 <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -78,37 +69,40 @@ export function SiteFooter() {
                 href="https://www.youtube.com/@Sundae_io"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sundae-muted hover:text-white transition-colors"
                 aria-label="Sundae · YouTube"
               >
                 <svg className="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                 </svg>
               </a>
-            </div>
           </div>
-
-          {/* Links */}
-          <nav aria-label={chromeCopy.footer} className="grid grid-cols-2 gap-x-10 gap-y-2.5">
-            {links.map((link) =>
-              link.kind === 'route' ? (
-                <Link key={link.to} to={link.to} className={linkClass}>
-                  {link.label}
-                </Link>
-              ) : (
-                <a key={link.href} href={link.href} className={linkClass}>
-                  {link.label}
-                </a>
-              ),
-            )}
-          </nav>
         </div>
-
-        {/* Legal bar */}
-        <div className="border-t border-white/[0.08] mt-10 pt-6">
-          <p className="text-sm text-sundae-muted text-center md:text-left">
-            &copy; {currentYear} {LEGAL.legalName}
-          </p>
+        <nav aria-label={chromeCopy.footer} className="footer-directory">
+          <FooterGroup label="Sundae Core" href={url('/core')}>{list('core')}</FooterGroup>
+          <FooterGroup label="Sundae Crew" href={url('/crew')}>{list('crew')}</FooterGroup>
+          <FooterGroup label={labels.solutions} href={url('/solutions')}>{list('segments')}{list('roles')}</FooterGroup>
+          <FooterGroup label={labels.resources} href={url('/resources')}>{list('resources')}</FooterGroup>
+          <FooterGroup label={locale === 'en' ? 'Company' : labels.about}>
+            <a href={url('/why-sundae')}>{labels.whySundae}</a>
+            <a href={url('/about')}>{labels.about}</a>
+            <a href={url('/contact')}>{messages.footer.contact}</a>
+            <a href={url('/demo')}>{messages.footer.demo}</a>
+          </FooterGroup>
+          <FooterGroup label={locale === 'en' ? 'Product' : labels.products} href={url('/product')}>
+            <Link to="/">{labels.pricing}</Link>
+            <Link to="/simulator">{messages.header.simulator}</Link>
+            <a href={url('/core')}>Sundae Core</a>
+            <a href={url('/crew')}>Sundae Crew</a>
+          </FooterGroup>
+        </nav>
+        <div className="footer-legal">
+          <label><Globe2 size={15} aria-hidden/>
+            <select aria-label={chromeCopy.language} value={locale} onChange={event => setLocale(event.target.value as PricingLocale)}>
+              {supportedLocales.map(value => <option key={value} value={value}>{localeNames[value]}</option>)}
+            </select>
+          </label>
+          <p>&copy; {new Date().getFullYear()} {LEGAL.legalName}</p>
+          <div><a href={url('/privacy')}>{messages.footer.privacy}</a><a href={url('/terms')}>{messages.footer.terms}</a></div>
         </div>
       </div>
     </footer>

@@ -1,8 +1,14 @@
+import { reviewing } from '../../lib/launchReview';
+import { launchRows, launchCopy } from '../../lib/launchCopy';
+import { CostComparison } from './CostComparison';
+import { PLAN, CUSTOMISE } from '../../lib/estimateJourney';
+import { Footprint, SelectedPlan } from './Estimate';
+import { modelChange, previewCorePlan, toggleModel } from '../../lib/planPreview';
 import { getEstimatePrintLabel, downloadBasketPDF } from '../../lib/basketPdf';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Check, ChevronDown, Download, Link as LinkIcon, Minus, Plus } from 'lucide-react';
-import { corePackages, CORE_PACKAGE_IDS, conceptSkus, foresightAction, packageAllowsWatchtower, billingDiscounts, crossIntelligence, crewSkus, crewBundles, watchtower, volumeDiscounts, DISCOUNT_RULES, implementationClasses, IMPLEMENTATION_CLASS_ORDER } from '../../data/pricing';
+import { corePackages, CORE_PACKAGE_IDS, CONCEPT_SKU_IDS, conceptSkus, foresightAction, packageAllowsWatchtower, billingDiscounts, crossIntelligence, crewSkus, crewBundles, watchtower, volumeDiscounts, DISCOUNT_RULES, implementationClasses, IMPLEMENTATION_CLASS_ORDER } from '../../data/pricing';
 import { CREW_PRESETS, CREW_SKU_LIST } from '../../lib/crewPricing';
 import { additionalBundleCapabilities } from '../../lib/crewPresentation';
 import type { CrewBundleId } from '../../types/configuration';
@@ -33,7 +39,7 @@ import { buyerPlanCopy } from '../../lib/buyerPlanCopy';
 import { capabilityComparisonCopy } from '../../lib/capabilityComparisonCopy';
 import { sharedCoreCapabilities, comparedCoreDomains, comparedCoreExtensions, coreCapabilityName, coreCapabilityStatus, crewCapabilityName, type ComparedCoreCapability, type CapabilityStatus } from '../../lib/coreCapabilityComparison';
 import { calculateWatchtowerPrice } from '../../lib/watchtowerEngine';
-import { fillBuyerReviewCopy } from '../../lib/buyerReviewCopy';
+import { buyerReviewCopy, fillBuyerReviewCopy } from '../../lib/buyerReviewCopy';
 import { formatPayrollCountry, getPayrollCountryOptions } from '../../lib/payrollCountryLabels';
 const ROISimulator = lazy(() => import('../PricingDisplay/ROISimulator').then((m) => ({ default: m.ROISimulator })));
 
@@ -108,17 +114,26 @@ export function SetupGuide({ compact = false, showPrices = true }: { compact?: b
     <h3>{getImplementationPlanningCopy(locale).estimatedSetup}</h3>
     <p>{setupProduct} · {copy.setup}: {setupPublished ? selectedSetup : copy.scoped}.</p>
     <p className="pricing-caption">{getImplementationPlanningCopy(locale).scopeNote}</p>
-    {!compact && setupPublished && <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary>
+    {!reviewing && !compact && setupPublished && <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary>
       {IMPLEMENTATION_CLASS_ORDER.map((id, i) => <div key={id} className="band-line"><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}
     </details>}
   </section>;
 }
 
-function CoreComparison() {
-  const { config } = useBuyerQuote();
-  const { copy, reviewCopy, messages, locale } = useBuyerFormatting();
+function CoreComparison({ showPrices }: { showPrices: boolean }) {
+  const { config, state, quote } = useBuyerQuote();
+  const { copy, reviewCopy, messages, locale, money } = useBuyerFormatting();
   const capabilityCopy = capabilityComparisonCopy[locale];
-  const [comparisonPlan, setComparisonPlan] = useState(config.corePackage);
+  const [comparisonPlan, setComparisonPlan] = useState<typeof config.corePackage>(
+    config.corePackage === 'core_growth' ? 'core_margin' : 'core_growth'
+  );
+  const preview = showPrices && !quote.needsCrewSelection ? previewCorePlan(config, comparisonPlan) : null;
+  const planName = (id: typeof comparisonPlan) => localizeTierName(corePackages[id].name, locale);
+  const applyPreview = () => {
+    if (!state.layer) state.setLayer('core');
+    state.setCorePackage(comparisonPlan);
+    setComparisonPlan(config.corePackage);
+  };
   const name = (feature: ComparedCoreCapability) => coreCapabilityName(feature, locale);
   const label = (feature: ComparedCoreCapability) => {
     if (feature === 'benchmarks' || feature === 'ask' || feature === 'recovery' || feature === 'watchtower') return name(feature);
@@ -131,11 +146,42 @@ function CoreComparison() {
   return <details className="comparison-section pricing-disclosure" data-testid="plan-comparison-details"><summary>{copy.compare}<ChevronDown size={16} aria-hidden/></summary>
     <p className="pricing-caption">{buyerPlanCopy[locale].comparison}</p>
     <p className="core-shared-capabilities" data-testid="core-shared-capabilities"><strong>{capabilityCopy.everyCore}</strong><span>Pulse · {capabilityCopy.benchmarks} · Ask Sundae · {capabilityCopy.recovery}</span><small>{capabilityCopy.limits}</small></p>
-    <div className="comparison-desktop comparison-scroll" tabIndex={0} role="region" aria-label={copy.compare}><table className="comparison-table"><thead><tr><th scope="col">{messages.builder.tierSelector.feature}</th>{CORE_PACKAGE_IDS.map((id) => <th scope="col" key={id}>{localizeTierName(corePackages[id].name,locale)}</th>)}</tr></thead><tbody>
-      {rows.map((feature) => <tr key={feature} data-capability={feature}><th scope="row">{label(feature)}</th>{CORE_PACKAGE_IDS.map((id) => <td key={id} data-package={id} data-coverage={coreCapabilityStatus(id,feature)}>{status(coreCapabilityStatus(id,feature))}</td>)}</tr>)}
+    <div className="comparison-desktop comparison-scroll" tabIndex={0} role="region" aria-label={copy.compare}><table className="comparison-table"><thead><tr><th scope="col">{messages.builder.tierSelector.feature}</th>{CORE_PACKAGE_IDS.map((id) => <th scope="col" key={id} data-selected={config.corePackage === id}>{planName(id)}{config.corePackage === id && <small>{copy.selected}</small>}</th>)}</tr></thead><tbody>
+      {rows.map((feature) => <tr key={feature} data-capability={feature}><th scope="row">{label(feature)}</th>{CORE_PACKAGE_IDS.map((id) => <td key={id} data-selected={config.corePackage === id} data-package={id} data-coverage={coreCapabilityStatus(id,feature)}>{status(coreCapabilityStatus(id,feature))}</td>)}</tr>)}
     </tbody></table></div>
-    <div className="comparison-mobile"><label htmlFor="comparison-plan">{copy.compare}</label><select id="comparison-plan" data-testid="comparison-plan" value={comparisonPlan} onChange={(e) => setComparisonPlan(e.target.value as typeof comparisonPlan)}>{CORE_PACKAGE_IDS.map((id) => <option key={id} value={id}>{localizeTierName(corePackages[id].name,locale)}</option>)}</select>
-      <ul>{rows.map((feature) => <li key={feature} data-capability={feature} data-coverage={coreCapabilityStatus(comparisonPlan,feature)}><span>{label(feature)}</span>{status(coreCapabilityStatus(comparisonPlan,feature),true)}</li>)}</ul>
+    <div className="comparison-mobile">
+      <div className="compare-pair">
+        <div>
+          <span>{copy.selected}</span>
+          <strong>{planName(config.corePackage)}</strong>
+          {preview && <bdi>{quote.enterprise ? copy.scoped : money(quote.monthly) + messages.overview.perMonth}</bdi>}
+        </div>
+        <div>
+          <label htmlFor="comparison-plan">{copy.compare}</label>
+          <select id="comparison-plan" data-testid="comparison-plan" value={comparisonPlan} onChange={(e) => setComparisonPlan(e.target.value as typeof comparisonPlan)}>
+            {CORE_PACKAGE_IDS.map(id => <option key={id} value={id}>{planName(id)}</option>)}
+          </select>
+          {preview && <bdi>{preview.enterprise ? copy.scoped : money(preview.monthly) + messages.overview.perMonth}</bdi>}
+        </div>
+      </div>
+      {config.layer === 'both' && <p className="pricing-caption">Core + Crew · {getBuyerClarityCopy(locale).total}</p>}
+      {comparisonPlan !== config.corePackage && <button type="button" className="pricing-primary compare-apply" onClick={applyPreview}>
+        {messages.overview.selectTier.replace('{tier}',planName(comparisonPlan))}<ArrowRight size={15} aria-hidden/>
+      </button>}
+      <ul>
+        {[...rows].sort((a,b) =>
+          Number(coreCapabilityStatus(config.corePackage,a) === coreCapabilityStatus(comparisonPlan,a))
+          - Number(coreCapabilityStatus(config.corePackage,b) === coreCapabilityStatus(comparisonPlan,b))
+        ).map(feature => {
+          const selected = coreCapabilityStatus(config.corePackage,feature);
+          const compared = coreCapabilityStatus(comparisonPlan,feature);
+          return <li key={feature} data-capability={feature} data-coverage={compared} data-different={selected !== compared}>
+            <div>{label(feature)}</div>
+            <div><span className="sr-only">{planName(config.corePackage)} </span>{status(selected,true)}</div>
+            <div><span className="sr-only">{planName(comparisonPlan)} </span>{status(compared,true)}</div>
+          </li>;
+        })}
+      </ul>
     </div>
     <p className="pricing-caption">{reviewCopy.watchtowerAvailability}</p>
   </details>;
@@ -143,7 +189,7 @@ function CoreComparison() {
 
 export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
   const { state, config, quote } = useBuyerQuote();
-  const { copy, reviewCopy, messages, locale, money, cardMoney } = useBuyerFormatting();
+  const { copy, reviewCopy, messages, locale, money } = useBuyerFormatting();
   const locationPrompt = getLocationGateCopy(locale);
   const capabilityCopy = capabilityComparisonCopy[locale];
   const [rail, setRail] = useState<'core' | 'crew'>('core');
@@ -161,12 +207,15 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
   const selectedQuote = config.layer === 'both' ? calculateBasketQuote({ ...config, layer: rail }) : null;
   return <>
     <ScopeControls/>
+    {reviewing && !quote.enterprise && config.billingCycle !== 'two_year_upfront' && <p className="launch-note"><b>{launchCopy(locale).title}</b> {launchCopy(locale).offer}</p>}
+    {showPrices && config.layer === 'both' && quote.launch && <p className="plan-signing"><span>Core + Crew · {launchCopy(locale).signing}</span><bdi>{money(quote.launch.signing)}</bdi></p>}
     <p className="pricing-caption" id="location-required-note">{showPrices ? copy.estimate : capabilityCopy.noContact}</p>
     {config.layer === 'both' && <div className="combined-plan-switch">
       <div role="group" aria-label={copy.choose}>{(['core','crew'] as const).map((id) => <button type="button" key={id} data-testid={`edit-${id}-plan`} aria-pressed={rail === id} onClick={() => setRail(id)}>Sundae {id === 'core' ? 'Core' : 'Crew'}</button>)}</div>
       <div className="selected-plan-summary" data-testid="selected-plan-summary" data-product={rail}><span><small>{copy.selected} · Sundae {rail === 'core' ? 'Core' : 'Crew'}</small>{rail === 'core' ? localizeTierName(corePackages[config.corePackage].name,locale) : selectedQuote!.crew?.lines.map((line) => line.label).join(' + ') || copy.chooseCrew}</span><div className="selected-plan-price">{showPrices ? selectedQuote!.averageMonthlyPerLocation !== null ? <><AveragePrice amount={money(selectedQuote!.averageMonthlyPerLocation)} locations={config.locations} testId="selected-plan-average"/><p className="plan-total">{rail === 'core' ? 'Core' : 'Crew'} · {getBuyerClarityCopy(locale).total} <bdi>{money(selectedQuote!.monthly)}</bdi>{messages.overview.perMonth}</p></> : <strong>{selectedQuote!.needsCrewSelection ? copy.chooseCrew : selectedQuote!.enterprise ? messages.overview.contactSales : money(selectedQuote!.monthly)}{!selectedQuote!.enterprise && !selectedQuote!.needsCrewSelection && <small>{messages.overview.perMonth}</small>}</strong> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div></div>
     </div>}
     {activeRail === 'core' && <>
+      <div className="plan-list-heading"><h2>Sundae Core</h2><span>{showPrices && <><Footprint/> · </>}{getBuyerClarityCopy(locale).total} · USD</span></div>
       <div className="mobile-plan-select"><label htmlFor="core-plan">Sundae Core · {copy.choose}</label><select id="core-plan" data-testid="mobile-core-plan" value={config.corePackage} onChange={(e) => state.setCorePackage(e.target.value as typeof config.corePackage)}>{CORE_PACKAGE_IDS.map((id) => <option key={id} value={id}>{localizeTierName(corePackages[id].name,locale)}</option>)}</select></div>
       <div className="plan-grid" aria-label={copy.choose}>
         {CORE_PACKAGE_IDS.map((id, i) => {
@@ -175,9 +224,10 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
           return <article key={id} data-testid={`card-${id}`} className={`plan-card ${config.corePackage === id ? 'is-selected' : ''}`}>
             <div className="plan-top"><span className="plan-kicker">{shapeLabels[i]}</span><span className="selection-mark" aria-hidden>{config.corePackage === id && <Check size={13}/>}</span></div>
             <h2>{localizeTierName(pkg.name, locale).replace(/^Core /,'')}</h2>
-            <div className="plan-price">{showPrices ? q.averageMonthlyPerLocation !== null ? <AveragePrice amount={cardMoney(q.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q.enterprise ? messages.overview.contactSales : cardMoney(q.monthly)}{!q.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>
-            {showPrices && q.averageMonthlyPerLocation !== null && <p className="plan-total">Core · {getBuyerClarityCopy(locale).total} <bdi>{cardMoney(q.monthly)}</bdi>{messages.overview.perMonth}</p>}
+            <div className="plan-price">{showPrices ? q.averageMonthlyPerLocation !== null ? <AveragePrice amount={money(q.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q.enterprise ? messages.overview.contactSales : money(q.monthly)}{!q.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>
+            {showPrices && q.averageMonthlyPerLocation !== null && <p className="plan-total">Core · {getBuyerClarityCopy(locale).total} <bdi>{money(q.monthly)}</bdi>{messages.overview.perMonth}</p>}
             {showPrices && discount.label && <p className="card-discount">{discount.label}</p>}
+            {showPrices && q?.launch && config.layer !== 'both' && <p className="plan-signing"><span>{launchCopy(locale).signing}</span><bdi>{money(q.launch.signing)}</bdi></p>}
             <p className="plan-purpose">{buyerPlanCopy[locale].purposes[i]}</p>
             {i > 0 && <p className="plan-inheritance">{i === 3 ? reviewCopy.combinedPlus : reviewCopy.foundationPlus}</p>}
             <ul>{domains[i].map((domain) => <li key={domain}><Check size={13} aria-hidden/><FeatureLabel feature={domain} name={coreCapabilityName(domain, locale)}/></li>)}{i === 3 && <li><Check size={13} aria-hidden/><FeatureLabel feature="foresight_action" name="Foresight & Action">{copy.foresight}</FeatureLabel></li>}</ul>
@@ -185,20 +235,21 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
           </article>;
         })}
       </div>
-      <CoreComparison/>
+      <CoreComparison showPrices={showPrices}/>
     </>}
     {activeRail === 'crew' && <section className="crew-plans"><div className="section-title"><h2>Sundae Crew</h2><p>{copy.crewHint}</p></div>
-      <div className="mobile-plan-select"><label htmlFor="crew-plan">Sundae Crew · {copy.choose}</label><select id="crew-plan" data-testid="mobile-crew-plan" value={selectedPreset?.id ?? 'custom'} onChange={(e) => { const preset = CREW_PRESETS.find((p) => p.id === e.target.value); if (preset) state.setCrewSkus(preset.skus); }}><option value="custom" disabled>{copy.customCrew}</option>{CREW_PRESETS.map((p) => <option key={p.id} value={p.id} disabled={p.id === 'lite' && starterUnavailable}>{p.label}{p.id === 'lite' && starterUnavailable ? ` · ${starterUnavailableLabel}` : ''}</option>)}</select></div>
+      <div className="mobile-plan-select"><label htmlFor="crew-plan">Sundae Crew · {copy.choose}</label><select id="crew-plan" data-testid="mobile-crew-plan" value={quote.crewLimitExceeded ? 'unavailable' : selectedPreset?.id ?? 'custom'} onChange={(e) => { const preset = CREW_PRESETS.find((p) => p.id === e.target.value); if (preset) state.setCrewSkus(preset.skus); }}>{quote.crewLimitExceeded && <option value="unavailable" disabled>{starterUnavailableLabel}</option>}<option value="custom" disabled>{copy.customCrew}</option>{CREW_PRESETS.map((p) => <option key={p.id} value={p.id} disabled={p.id === 'lite' && starterUnavailable}>{p.label}{p.id === 'lite' && starterUnavailable ? ` · ${starterUnavailableLabel}` : ''}</option>)}</select></div>
       {!selectedPreset && <p className="custom-crew-summary pricing-caption">{copy.customCrew}: {config.crewSkus.map(id => crewSkus[id].name).join(' + ') || copy.chooseCrew}</p>}
       {!selectedPreset && <CrewBundleExplanation/>}
       <div className="plan-grid">
         {CREW_PRESETS.map((preset) => {
-          const active = preset.id === selectedPreset?.id;
           const disabled = preset.id === 'lite' && starterUnavailable;
+          const active = !disabled && preset.id === selectedPreset?.id;
           const q = disabled ? null : calculateBasketQuote({ ...config, layer: 'crew', addOns: [], watchtowerModules: [], crossIntelligence: 'none', crewSkus: preset.skus });
           return <article key={preset.id} data-testid={`card-${preset.id}`} className={`plan-card ${active ? 'is-selected' : ''} ${disabled ? 'is-unavailable' : ''}`}>
             <div className="plan-top"><span className="plan-kicker">{preset.id === 'lite' ? starterCapLabel : copy.crew}</span><span className="selection-mark" aria-hidden>{active && <Check size={13}/>}</span></div>
-            <h2>{preset.label}</h2>{disabled ? <p className="plan-unavailable">{starterUnavailableLabel}</p> : <><div className="plan-price">{showPrices ? q!.averageMonthlyPerLocation !== null ? <AveragePrice amount={cardMoney(q!.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q!.enterprise ? messages.overview.contactSales : cardMoney(q!.monthly)}{!q!.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>{showPrices && q!.averageMonthlyPerLocation !== null && <p className="plan-total">Crew · {getBuyerClarityCopy(locale).total} <bdi>{cardMoney(q!.monthly)}</bdi>{messages.overview.perMonth}</p>}{showPrices && discount.label && <p className="card-discount">{discount.label}</p>}{showPrices && !q!.enterprise && <p className="card-caveat">{new Intl.NumberFormat(locale).format(q!.includedEmployees)} {copy.allowance} · {money(q!.employeeRate)} {copy.perEmployee}</p>}{showPrices && config.employees === null && !quote.enterprise && <p className="card-caveat">{reviewCopy.addEmployees}</p>}</>}
+            <h2>{preset.label}</h2>{disabled ? <p className="plan-unavailable">{starterUnavailableLabel}</p> : <><div className="plan-price">{showPrices ? q!.averageMonthlyPerLocation !== null ? <AveragePrice amount={money(q!.averageMonthlyPerLocation)} locations={config.locations}/> : <>{q!.enterprise ? messages.overview.contactSales : money(q!.monthly)}{!q!.enterprise && <small>{messages.overview.perMonth}</small>}</> : <button type="button" className="location-price-prompt" onClick={focusLocationInput}>{locationPrompt}</button>}</div>{showPrices && q!.averageMonthlyPerLocation !== null && <p className="plan-total">Crew · {getBuyerClarityCopy(locale).total} <bdi>{money(q!.monthly)}</bdi>{messages.overview.perMonth}</p>}{showPrices && discount.label && <p className="card-discount">{discount.label}</p>}{showPrices && !q!.enterprise && <p className="card-caveat">{new Intl.NumberFormat(locale).format(q!.includedEmployees)} {copy.allowance} · {money(q!.employeeRate)} {copy.perEmployee}</p>}{showPrices && config.employees === null && !quote.enterprise && <p className="card-caveat">{reviewCopy.addEmployees}</p>}</>}
+            {showPrices && q?.launch && config.layer !== 'both' && <p className="plan-signing"><span>{launchCopy(locale).signing}</span><bdi>{money(q.launch.signing)}</bdi></p>}
             <ul>{preset.skus.filter((s) => !(s === 'crew_scheduling' && preset.skus.includes('crew_operations'))).map((s) => <li key={s}><Check size={13} aria-hidden/><FeatureLabel feature={s} name={crewCapabilityName(s, locale)}/></li>)}</ul>
             <button type="button" className="plan-select" data-testid={`preset-${preset.id}`} disabled={disabled} aria-pressed={active} aria-label={`${disabled ? starterUnavailableLabel : active ? copy.selected : messages.overview.selectTier.replace('{tier}',preset.label)}${disabled || active ? `: ${preset.label}` : ''}`} onClick={() => state.setCrewSkus(preset.skus)}>{disabled ? starterUnavailableLabel : active ? copy.selected : messages.overview.selectTier.replace('{tier}',preset.label)}{!disabled && <ArrowRight size={15} aria-hidden/>}</button>
           </article>;
@@ -207,20 +258,21 @@ export function PlanChoices({ showPrices = true }: { showPrices?: boolean }) {
       <details className="pricing-disclosure"><summary>{copy.customCrew}<ChevronDown size={16} aria-hidden/></summary>{selectedPreset && <CrewBundleExplanation/>}<div className="sku-options">{CREW_SKU_LIST.map((id) => <CrewOption key={id} id={id} showPrices={showPrices}/>)}</div>{discount.label && <p className="pricing-caption">{discount.label}</p>}</details>{quote.needsCrewSelection && <p role="status">{copy.chooseCrew}</p>}
     </section>}
     <p className="pricing-caption rounding-note">{copy.exclusions} · {copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</p>
-    {!quote.enterprise && <p className="pricing-caption rounding-note">{reviewCopy.rounding}</p>}
     <p className="selection-memory pricing-caption">{reviewCopy.saved}</p>
-    <SetupGuide showPrices={showPrices}/>
+    {showPrices && quote.launch && <LaunchBreakdown/>}
+    {!quote.needsCrewSelection && <SetupGuide showPrices={showPrices}/>}
     {quote.enterprise && <EnterprisePanel/>}
   </>;
 }
 
 export function RefineNeeds() {
   const { state, config, quote, live } = useBuyerQuote();
-  const { copy, messages, locale, reviewCopy, journey } = useBuyerFormatting();
+  const { copy, messages, locale, reviewCopy, journey, money } = useBuyerFormatting();
   const discount = useBuyerDiscount();
   const suggestions = recommendedConceptSkus(config.operatingModels);
-  // Preserve imported/user-selected extensions even when the model changes.
-  const extensionIds = [...new Set([...suggestions, ...config.addOns.filter((id) => id !== 'foresight_action')])];
+  const extensionIds = CONCEPT_SKU_IDS.filter(id => !suggestions.includes(id));
+  const bundled = config.watchtowerModules.includes('bundle');
+  const watchtowerTotal = calculateWatchtowerPrice(config.watchtowerModules, config.locations).total;
   const modelLabel = (id: typeof INTENT_MODELS[number]) => id === 'franchise' ? journey.franchiseLabel : copy.models[INTENT_MODELS.indexOf(id)];
   const modelHelp = (id: typeof INTENT_MODELS[number]) => {
     if (id === 'single_brand') return journey.singleHelp;
@@ -230,44 +282,75 @@ export function RefineNeeds() {
     return extraFeatureHelp(feature, locale) ?? englishFeatureHelp[feature];
   };
   const selectModel = (id: typeof INTENT_MODELS[number]) => {
-    const selected = config.operatingModels.includes(id);
-    const other = id === 'single_brand' ? 'multi_brand' : id === 'multi_brand' ? 'single_brand' : null;
-    const models = selected ? config.operatingModels.filter(m => m !== id) : [...config.operatingModels.filter(m => m !== other), id];
+    const models = toggleModel(config.operatingModels, id);
     state.setDiscoveryAnswers(models, state.techStack);
   };
-  return <div className="refinement-layout">
-    <div className="refinement-fields">{config.layer !== 'crew' && <section className="refine-panel"><h2>{copy.business}</h2><p>{journey.selectionNote}</p><div className="model-options" role="group" aria-label={copy.business}>{INTENT_MODELS.map((id) => { const Icon = OPERATING_MODEL_ICONS[id]; const selected = config.operatingModels.includes(id); return <div className={`model-choice ${selected ? 'is-selected' : ''}`} key={id}><button type="button" data-testid={`business-model-${id}`} aria-pressed={selected} onClick={() => selectModel(id)}><span className="model-icon" aria-hidden><Icon size={22} strokeWidth={1.6}/></span><span className="model-label">{modelLabel(id)}</span><span className="model-check" aria-hidden>{selected && <Check size={13}/>}</span></button><TextHelp helpId={`model-${id}`} name={modelLabel(id)} description={modelHelp(id)}/></div>; })}</div></section>}
-    {config.layer !== 'crew' && <section className="refine-panel"><h2>{copy.specialists}</h2>
+  return <><div className="refinement-links">
+    {config.layer !== 'crew' && <>
+      <a href="#extensions">{copy.specialists}</a>
+      <a href="#watchtower">Watchtower</a>
+    </>}
+    {config.layer !== 'core' && <a href="#workforce">Sundae Crew</a>}
+    <a href="#commitment" onClick={() => {
+      const terms = document.getElementById('commitment');
+      if (terms instanceof HTMLDetailsElement) terms.open = true;
+    }}>{copy.commitment}</a>
+  </div>
+  <div className="refinement-layout">
+    <div className="refinement-fields">{config.layer !== 'crew' && <section className="refine-panel"><h2>{copy.business}</h2><p>{journey.selectionNote}</p><div className="model-options" role="group" aria-label={copy.business}>{INTENT_MODELS.map((id) => { const Icon = OPERATING_MODEL_ICONS[id]; const selected = config.operatingModels.includes(id);
+      const delta = modelChange(config,quote.monthly,id);
+      const change = selected && delta !== null ? Math.abs(delta) : delta;
+      return <div className={`model-choice ${selected ? 'is-selected' : ''}`} key={id}><button type="button" data-testid={`business-model-${id}`} aria-pressed={selected} onClick={() => selectModel(id)}><span className="model-icon" aria-hidden><Icon size={22} strokeWidth={1.6}/></span><span className="model-label">{modelLabel(id)}</span>
+        {change !== null && <span className="model-delta" data-testid={`model-delta-${id}`}>
+          <bdi>{change > 0 ? '+' : ''}{money(change)}</bdi>{messages.overview.perMonth}
+        </span>}
+        {quote.enterprise && recommendedConceptSkus([id]).length > 0 && <span className="model-delta">{copy.scoped}</span>}
+        <span className="model-check" aria-hidden>{selected && <Check size={13}/>}</span></button><TextHelp helpId={`model-${id}`} name={modelLabel(id)} description={modelHelp(id)}/></div>; })}</div></section>}
+    {config.layer !== 'crew' && <section className="refine-panel" id="extensions"><h2>{copy.specialists}</h2>
       {suggestions.map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id], config.locations)} checked required onChange={() => undefined}/>)}
       {suggestions.length > 0 && <p className="pricing-caption">{journey.coverage}</p>}
       {config.operatingModels.some((id) => ['catering','production'].includes(id)) && <p>{copy.specialist}</p>}
       {corePackages[config.corePackage].includesForesight && <p className="included-note"><Check size={16}/><FeatureLabel feature="foresight_action" name="Foresight & Action">{copy.foresight}</FeatureLabel></p>}
-      <details className="pricing-disclosure optional-upgrades"><summary>{copy.available}<ChevronDown size={16} aria-hidden/></summary>
+      <div className="optional-upgrades"><h3>{copy.available}</h3>
       {!corePackages[config.corePackage].includesForesight ? <ExtensionToggle feature="foresight_action" name="Foresight & Action" price={calculateBandedTotal(foresightAction, config.locations)} checked={config.addOns.includes('foresight_action')} onChange={() => state.toggleAddOn('foresight_action')}/> : null}
-      {extensionIds.filter(id => !suggestions.includes(id as never)).map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id],config.locations)} checked={config.addOns.includes(id)} onChange={() => state.toggleAddOn(id)}/>)}
-      {packageAllowsWatchtower(config.corePackage) && <ExtensionToggle feature="bundle" name={copy.watchtower} price={calculateWatchtowerPrice(['bundle'],config.locations).total} checked={config.watchtowerModules.includes('bundle')} onChange={() => state.setWatchtowerModules(config.watchtowerModules.includes('bundle') ? [] : ['bundle'])}/>}
-      {packageAllowsWatchtower(config.corePackage) && <details className="pricing-disclosure"><summary>Watchtower<ChevronDown size={16}/></summary>{(['competitive','events','trends'] as const).map((id) => <ExtensionToggle key={id} feature={id} name={localizeWatchtowerName(id, locale)} price={calculateWatchtowerPrice([id],config.locations).total} checked={config.watchtowerModules.includes(id) || config.watchtowerModules.includes('bundle')} onChange={() => state.setWatchtowerModules(config.watchtowerModules.includes('bundle') ? ['competitive','events','trends'].filter((m) => m !== id) : config.watchtowerModules.includes(id) ? config.watchtowerModules.filter((m) => m !== id) : [...config.watchtowerModules,id])}/>)}</details>}
-      {!packageAllowsWatchtower(config.corePackage) && <p className="availability-note">{reviewCopy.watchtowerAvailability}</p>}
-      <details className="pricing-disclosure"><summary>{messages.summary.crossIntelligencePro}<ChevronDown size={16}/></summary><ExtensionToggle feature="cross_pro" name={messages.summary.crossIntelligencePro} price={calculateCrossIntelligencePrice('pro',config.locations,config.corePackage)} checked={config.crossIntelligence === 'pro'} onChange={() => state.setCrossIntelligence(config.crossIntelligence === 'pro' ? 'none' : 'pro')}/></details>
-      </details>
+      {extensionIds.map((id) => <ExtensionToggle key={id} feature={id} name={conceptSkus[id].name} price={calculateBandedTotal(conceptSkus[id],config.locations)} checked={config.addOns.includes(id)} onChange={() => state.toggleAddOn(id)}/>)}
+      <h3 id="watchtower">Watchtower</h3>
+      {packageAllowsWatchtower(config.corePackage) && <>
+        <ExtensionToggle feature="bundle" name={copy.watchtower}
+          price={calculateWatchtowerPrice(['bundle'],config.locations).total - (bundled ? 0 : watchtowerTotal)}
+          checked={bundled} onChange={() => state.setWatchtowerModules(bundled ? [] : ['bundle'])}/>
+        <div className="watchtower-options">{(['competitive','events','trends'] as const).map(id => {
+          const selected = config.watchtowerModules.includes(id);
+          const next = bundled ? (['competitive','events','trends'] as const).filter(m => m !== id)
+            : selected ? config.watchtowerModules.filter(m => m !== id) : [...config.watchtowerModules, id];
+          const nextTotal = calculateWatchtowerPrice(next, config.locations).total;
+          return <ExtensionToggle key={id} feature={id} name={localizeWatchtowerName(id, locale)}
+            price={selected ? watchtowerTotal - nextTotal : nextTotal - watchtowerTotal}
+            checked={selected || bundled} included={bundled} onChange={() => state.setWatchtowerModules(next)}/>;
+        })}</div>
+      </>}
+      {!packageAllowsWatchtower(config.corePackage) && <><p className="availability-note">{reviewCopy.watchtowerAvailability}</p>
+        <button type="button" className="estimate-skip" onClick={() => state.setCurrentStep(PLAN)}>{copy.choose}</button></>}
+      <h3>{messages.summary.crossIntelligencePro}</h3><ExtensionToggle feature="cross_pro" name={messages.summary.crossIntelligencePro} price={calculateCrossIntelligencePrice('pro',config.locations,config.corePackage)} checked={config.crossIntelligence === 'pro'} onChange={() => state.setCrossIntelligence(config.crossIntelligence === 'pro' ? 'none' : 'pro')}/>
+      </div>
     </section>}
-    {config.layer !== 'core' && <section className="refine-panel"><h2>{copy.crew}</h2><label className="field-label" htmlFor="buyer-employees">{copy.workforce}</label><input id="buyer-employees" type="number" min={0} max={MAX_EMPLOYEE_COUNT} value={config.employees ?? ''} onChange={(e) => state.setEmployees(e.target.value === '' ? null : Number(e.target.value))}/><p>{copy.workforceHint}</p>
+    {config.layer !== 'core' && <section className="refine-panel" id="workforce"><h2>{copy.crew}</h2><label className="field-label" htmlFor="buyer-employees">{copy.workforce}</label><input id="buyer-employees" type="number" min={0} max={MAX_EMPLOYEE_COUNT} value={config.employees ?? ''} onChange={(e) => state.setEmployees(e.target.value === '' ? null : Number(e.target.value))}/><p>{copy.workforceHint}</p>
       {config.crewSkus.includes('crew_payroll') && <><label className="field-label" htmlFor="payroll-country">{copy.payroll}</label><select id="payroll-country" value={config.payrollCountry} onChange={(e) => state.setPayrollCountry(e.target.value)}><option value="">{copy.countryPlaceholder}</option>{getPayrollCountryOptions(locale).map((country) => <option key={country.code} value={country.code}>{country.label}{country.supported ? '' : ` · ${reviewCopy.payrollAvailability}`}</option>)}</select><p>{copy.payrollNote}</p></>}
     </section>}
-    <details className="refine-panel pricing-disclosure commitment-panel" data-testid="commitment-details">
+    <details id="commitment" className="refine-panel pricing-disclosure commitment-panel" data-testid="commitment-details">
       <summary><span><span className="commitment-title">{copy.commitment}</span><small data-testid="selected-term">{copy.terms[INTENT_TERMS.indexOf(config.billingCycle)]}</small>{discount.label && <small className="commitment-discount">{discount.label}</small>}</span><ChevronDown size={18} aria-hidden/></summary>
-      <div className="term-options" role="group" aria-label={copy.commitment}>{INTENT_TERMS.map((id, i) => <button type="button" key={id} data-testid={`payment-term-${id}`} aria-pressed={config.billingCycle === id} onClick={() => state.setBillingCycle(id)}><span>{copy.terms[i]}</span><strong>{quote.enterprise ? copy.scoped : billingDiscounts[id] > 0 ? `−${new Intl.NumberFormat(locale).format(billingDiscounts[id])}%` : '—'}</strong></button>)}</div>
+      <div className="term-options" role="group" aria-label={copy.commitment}>{INTENT_TERMS.map((id, i) => reviewing && id === "two_year_upfront" && config.billingCycle !== id ? null : <button type="button" key={id} data-testid={`payment-term-${id}`} aria-pressed={config.billingCycle === id} onClick={() => state.setBillingCycle(id)}><span>{copy.terms[i]}</span><strong>{quote.enterprise ? copy.scoped : billingDiscounts[id] > 0 ? `−${new Intl.NumberFormat(locale).format(billingDiscounts[id])}%` : '—'}</strong></button>)}</div>
     </details>
     {config.billingCycle !== 'monthly' && <p className="pricing-caption discount-policy" data-testid="discount-policy">{pricingPolicyCopy[locale].discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p>}
     </div><aside className="quote-aside"><BasketSummary compact/><SetupGuide compact/>{quote.enterprise && <EnterprisePanel/>}{live.catalog && <div className="pricing-notes"><p>{copy.intentNote}</p></div>}</aside>
-  </div>;
+  </div></>;
 }
-function ExtensionToggle({ name, feature, price, checked, required = false, onChange }: { name: string; feature: FeatureHelpId; price: number; checked: boolean; required?: boolean; onChange: () => void }) {
+function ExtensionToggle({ name, feature, price, checked, required = false, included = false, onChange }: { included?: boolean; name: string; feature: FeatureHelpId; price: number; checked: boolean; required?: boolean; onChange: () => void }) {
   const { money, messages, copy, journey } = useBuyerFormatting();
   const { quote } = useBuyerQuote();
   const discount = useBuyerDiscount();
   const inputId = useId();
-  return <div className={`extension-toggle ${required ? 'is-required' : ''}`}><input id={inputId} type="checkbox" aria-describedby={`${inputId}-price${discount.label ? ` ${inputId}-discount` : ''}`} checked={checked} disabled={required} onChange={onChange}/><div className="extension-name"><label htmlFor={inputId}>{name}{required && <small className="extension-linked">{journey.linked}</small>}{discount.label && <small id={`${inputId}-discount`} className="extension-discount">{discount.label}</small>}</label><FeatureHelp feature={feature} name={name}/></div><strong id={`${inputId}-price`} className={quote.enterprise ? 'is-scoped' : undefined}>{quote.enterprise ? copy.scoped : <>+{money(discount.net(price))}<small>{messages.overview.perMonth}</small></>}</strong></div>;
+  return <div className={`extension-toggle ${required ? 'is-required' : ''}`}><input id={inputId} type="checkbox" aria-describedby={`${inputId}-price${discount.label ? ` ${inputId}-discount` : ''}`} checked={checked} disabled={required} onChange={onChange}/><div className="extension-name"><label htmlFor={inputId}>{name}{required && <small className="extension-linked">{journey.linked}</small>}{discount.label && <small id={`${inputId}-discount`} className="extension-discount">{discount.label}</small>}</label><FeatureHelp feature={feature} name={name}/></div><strong id={`${inputId}-price`} className={quote.enterprise ? 'is-scoped' : undefined}>{quote.enterprise ? copy.scoped : included ? copy.included : <>+{money(discount.net(price))}<small>{messages.overview.perMonth}</small></>}</strong></div>;
 }
 function CrewOption({ id, showPrices = true }: { id: typeof CREW_SKU_LIST[number]; showPrices?: boolean }) {
   const { config, state, quote } = useBuyerQuote();
@@ -302,12 +385,28 @@ export function EnterprisePanel() {
     : copy.enterpriseBody;
   return <div className="enterprise-panel"><div><h2>{copy.enterprise}</h2><p>{body}</p></div><a className="pricing-primary" href={demoUrl(config,locale)} onClick={() => trackPricingEvent('proposal_clicked')}>{messages.overview.contactSales}<ArrowRight size={16}/></a></div>;
 }
+function LaunchBreakdown() {
+  const { quote, config } = useBuyerQuote();
+  const { locale, money, copy, messages } = useBuyerFormatting();
+  if (!quote.launch) return null;
+  const t = launchCopy(locale);
+  return <section className="launch-summary" data-testid="launch-summary">
+    <h3>{t.title}</h3>
+    <p className="pricing-caption">{t.offer}</p>
+    {launchRows(quote.launch,locale,copy.bands,messages.overview.perMonth,money,getBuyerClarityCopy(locale).payments[config.billingCycle],quote.paymentAmount,quote.workforceUnknown).map(([label,value]) =>
+      <div key={label}><span>{label}</span><bdi>{value}</bdi></div>)}
+    {quote.launch.staffUnknown && <p className="pricing-caption">{copy.overage} · {copy.scoped}</p>}
+    {quote.launch.credits !== null && <p className="pricing-caption">{t.months} · {messages.overview.aiCredits} · {quote.launch.credits.toLocaleString(locale)}{messages.overview.perMonth}</p>}
+  </section>;
+}
+
 export function BasketSummary({ compact = false, showReturnsLink = false }: { compact?: boolean; showReturnsLink?: boolean }) {
   const { quote, config, live } = useBuyerQuote();
   const { money, copy, messages, locale } = useBuyerFormatting();
   if (quote.needsCrewSelection) return <p role="status">{copy.chooseCrew}</p>;
   return <div className={`basket-summary ${compact ? 'is-compact' : ''}`}>
-    <p className="plan-kicker">{quote.averageMonthlyPerLocation !== null ? config.layer === 'both' ? 'Core + Crew' : config.layer === 'core' ? 'Sundae Core' : 'Sundae Crew' : getBuyerClarityCopy(locale).total} · {config.locations} {copy.bands.toLowerCase()}</p>
+    <p className="plan-kicker">{quote.averageMonthlyPerLocation !== null ? config.layer === 'both' ? 'Core + Crew' : config.layer === 'core' ? 'Sundae Core' : 'Sundae Crew' : getBuyerClarityCopy(locale).total} · <Footprint/></p>
+    <h2 className="estimate-name"><SelectedPlan/></h2>
     <div className={quote.averageMonthlyPerLocation !== null ? 'basket-total-row' : ''}>
       {quote.averageMonthlyPerLocation !== null && <span>{getBuyerClarityCopy(locale).total}</span>}
       <div className="basket-price" data-testid="basket-total" aria-live="polite" aria-atomic="true">{quote.enterprise ? messages.overview.contactSales : <><bdi dir="ltr">{money(quote.monthly)}</bdi><small>{messages.overview.perMonth}</small></>}</div>
@@ -329,7 +428,8 @@ export function BasketSummary({ compact = false, showReturnsLink = false }: { co
       {quote.specialistScoping && <li>{copy.specialist}</li>}
     </ul>}
     {showReturnsLink && <a className="roi-summary-link" href="#estimated-returns" onClick={() => document.getElementById('estimated-returns')?.focus({ preventScroll: true })}>{getRoiPresentationCopy(locale).title}<ArrowDown size={16} aria-hidden/></a>}
-    <p className="catalogue-stamp">{live.catalog ? `${messages.summary.pricingEffective} ${new Date(live.catalog.effectiveDate).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}` : copy.intentNote}</p>
+    {quote.launch && <LaunchBreakdown/>}
+    <p className="catalogue-stamp">{reviewing ? launchCopy(locale).title : live.catalog ? `${messages.summary.pricingEffective} ${new Date(live.catalog.effectiveDate).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}` : copy.intentNote}</p>
   </div>;
 }
 
@@ -349,18 +449,18 @@ export function PriceDetails({ showPrices = true }: { showPrices?: boolean }) {
     {quote.core && calculateWatchtowerPrice(config.watchtowerModules,config.locations).modules.map((m) => <section key={m.id} className="band-detail"><h3>{localizeWatchtowerName(m.id,locale)}</h3><div className="band-line"><span>{money(m.basePrice)} + {Math.max(0,config.locations - (watchtower[m.id].includedLocations ?? 1))} × {money(watchtower[m.id].perLocationPrice)}</span><strong>{money(m.totalPrice)}</strong></div></section>)}
     {quote.core && config.crossIntelligence === 'pro' && <section className="band-detail"><h3>{messages.summary.crossIntelligencePro}</h3><div className="band-line"><span>{money(calculateCrossIntelligencePrice('pro',crossIntelligence.pro.includedLocations,config.corePackage))} + {Math.max(0,config.locations - crossIntelligence.pro.includedLocations)} × {money(crossIntelligence.pro.perLocationPrice)}</span><strong>{money(calculateCrossIntelligencePrice('pro',config.locations,config.corePackage))}</strong></div></section>}
     </div>
-    <div className="calculation-policies"><details className="pricing-disclosure"><summary>{copy.commitment}<ChevronDown size={16} aria-hidden/></summary><p>{policy.discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p><div className="policy-grid"><div>{INTENT_TERMS.map((id,i) => <div className="band-line" key={id}><span>{copy.terms[i]}</span><strong>{billingDiscounts[id]}%</strong></div>)}</div><div>{volumeDiscounts.tiers.filter((t) => !t.enterpriseOnly).map((t) => <div className="band-line" key={t.min}><span>{copy.bands} {t.min}–{t.max}</span><strong>{t.percent}%</strong></div>)}</div></div></details>
-    <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary><p>{policy.setup}</p>{(!live.catalog || live.policyCoverage?.implementation) && IMPLEMENTATION_CLASS_ORDER.map((id,i) => <div className="band-line" key={id}><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}<p>{copy.scoped}</p></details></div>
+    <div className="calculation-policies"><details className="pricing-disclosure"><summary>{copy.commitment}<ChevronDown size={16} aria-hidden/></summary><p>{policy.discount.replace('{cap}',String(DISCOUNT_RULES.maxDiscountPercent))}</p><div className="policy-grid"><div>{INTENT_TERMS.map((id,i) => reviewing && id === "two_year_upfront" && config.billingCycle !== id ? null : <div className="band-line" key={id}><span>{copy.terms[i]}</span><strong>{billingDiscounts[id]}%</strong></div>)}</div><div>{volumeDiscounts.tiers.filter((t) => !t.enterpriseOnly).map((t) => <div className="band-line" key={t.min}><span>{copy.bands} {t.min}–{t.max}</span><strong>{t.percent}%</strong></div>)}</div></div></details>
+    <details className="pricing-disclosure"><summary>{copy.setup}<ChevronDown size={16} aria-hidden/></summary><p>{reviewing ? getImplementationPlanningCopy(locale).scopeNote : policy.setup}</p>{!reviewing && (!live.catalog || live.policyCoverage?.implementation) && IMPLEMENTATION_CLASS_ORDER.map((id,i) => <div className="band-line" key={id}><span>{policy.classes[i].replace(/^[A-D]\s*[·-]\s*/, '')}</span><strong>{showPrices ? `${implementationClasses[id].isFloor ? '≥ ' : ''}${money(implementationClasses[id].fee)}` : copy.scoped}</strong></div>)}<p>{copy.scoped}</p></details></div>
     {quote.core && <div className="allowance-details"><p>{messages.overview.aiCredits}: {calculateAiCredits(corePackages[config.corePackage],config.locations).toLocaleString(locale)}</p><p>{messages.overview.intelligenceSeats}: {calculateIntelligenceSeats(corePackages[config.corePackage],config.locations)}</p></div>}
   </details>;
 }
-export function QuoteReview() {
-  const { config, quote, live } = useBuyerQuote();
+export function QuoteReview({ comparing = false }: { comparing?: boolean }) {
+  const { state, config, quote, live } = useBuyerQuote();
   const { copy, messages, locale } = useBuyerFormatting();
   const [status, setStatus] = useState('');
   const [shareLink, setShareLink] = useState('');
   const [downloading, setDownloading] = useState(false);
-  usePricingViewEvent('quote_reviewed', { layer: config.layer, locations: config.locations, monthly: quote.monthly }, !quote.needsCrewSelection);
+  usePricingViewEvent('quote_reviewed', { layer: config.layer, locations: config.locations, monthly: quote.monthly }, !comparing && !quote.needsCrewSelection);
   if (quote.needsCrewSelection) return <PlanChoices/>;
   const url = new URL('/simulator',window.location.origin); url.searchParams.set('lang',locale); url.searchParams.set('cfg',encodePricingIntent(config));
   const share = async () => {
@@ -372,13 +472,17 @@ export function QuoteReview() {
     try { await downloadBasketPDF(config,quote,url.toString(),live.catalog?.effectiveDate,locale); trackPricingEvent('pdf_downloaded'); } catch { setStatus(copy.pdfError); trackPricingEvent('pdf_failed'); } finally { setDownloading(false); }
   };
   const appUrl = accessRequestUrl(config, locale);
-  return <><div className="review-layout"><BasketSummary showReturnsLink={config.layer !== 'crew' && !quote.enterprise}/><div className="next-step-panel"><p className="plan-kicker">Sundae</p><h2>{getRoiPresentationCopy(locale).nextTitle}</h2><p>{getRoiPresentationCopy(locale).nextHint}</p>
+  return <>{comparing
+    ? <div className="review-layout"><CostComparison/><BasketSummary compact/></div>
+    : <div className="review-layout"><BasketSummary showReturnsLink={config.layer !== 'crew' && !quote.enterprise}/><div className="next-step-panel"><p className="plan-kicker">Sundae</p><h2>{getRoiPresentationCopy(locale).nextTitle}</h2><p>{getRoiPresentationCopy(locale).nextHint}</p>
+    {quote.workforceUnknown && !quote.enterprise && <p className="workforce-reminder">{copy.workforceUnknown}</p>}
+    <button type="button" className="pricing-secondary edit-estimate" onClick={() => state.setCurrentStep(CUSTOMISE)}>{quote.workforceUnknown && !quote.enterprise ? buyerReviewCopy[locale].addEmployees : copy.refine}</button>
     <a className="pricing-primary" href={demoUrl(config,locale)} onClick={() => trackPricingEvent('demo_clicked')}>{quote.enterprise ? messages.overview.contactSales : messages.header.bookDemo}<ArrowRight size={16}/></a>
     {!quote.enterprise && <a className="pricing-secondary" href={appUrl} onClick={() => trackPricingEvent('onboarding_clicked')}>{getAccessRequestCopy(locale).title}<ArrowRight size={16}/></a>}
     <div className="quote-utilities"><button type="button" onClick={share}><LinkIcon size={16}/>{copy.share}</button><button type="button" disabled={downloading} onClick={download}><Download size={16}/>{downloading ? messages.pdf.generating : getEstimatePrintLabel(locale)}</button></div>
     <p role="status">{status}</p>{shareLink && <input aria-label={copy.shareError} readOnly value={shareLink} onFocus={(e) => e.target.select()}/>}<p className="pricing-caption">{copy.intentNote}</p>
-    </div></div>
-    {config.layer !== 'crew' && !quote.enterprise && <Suspense fallback={<p className="pricing-caption">{messages.pdf.generating}</p>}><ROISimulator/></Suspense>}
-    <SetupGuide compact/><PriceDetails/>{quote.enterprise && <EnterprisePanel/>}
+    </div></div>}
+    {config.layer !== 'crew' && !quote.enterprise && <Suspense fallback={<p className="pricing-caption">{messages.pdf.generating}</p>}><ROISimulator comparing={comparing}/></Suspense>}
+    {!comparing && <SetupGuide compact/>}<PriceDetails/>{quote.enterprise && <EnterprisePanel/>}
   </>;
 }

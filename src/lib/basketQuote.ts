@@ -1,3 +1,4 @@
+import { reviewing, terms, launchSetup } from "./launchReview";
 import { corePackages, detectClientType, requiresEnterpriseQuote } from '../data/pricing';
 import { calculateFullPrice, applyDiscounts, resolveImplementationFee } from './pricingEngine';
 import { computeCrewQuote } from './crewPricing';
@@ -37,8 +38,29 @@ export function calculateBasketQuote(config: PricingIntent) {
   const employeeLimitExceeded = Boolean(crew && config.employees !== null && config.employees > SELF_SERVE_EMPLOYEE_LIMIT);
   const enterprise = requiresEnterpriseQuote(config.locations) || employeeLimitExceeded;
   const needsCrewSelection = config.layer !== 'core' && (config.crewSkus.length === 0 || crewLimitExceeded);
+  const setup = reviewing && !enterprise && !needsCrewSelection
+    ? launchSetup(core ? config.corePackage : null, crew, config.locations) : null;
+  if (reviewing && !enterprise && !needsCrewSelection && !setup) implementation.requiresScoping = true;
+  if (setup) Object.assign(implementation,{fee:setup.fee,requiresScoping:false,isFloor:false});
+  // The default quote rolls remaining sites out on conversion. Never infer an
+  // employee distribution for a partial estate from a group-wide headcount.
+  const initialCore = setup && core && setup.initial < config.locations
+    ? calculateFullPrice({ layer:'core', corePackage:config.corePackage, locations:setup.initial,
+      addOns:config.addOns, watchtower:config.watchtowerModules,
+      crossIntelligence:config.crossIntelligence==='none'?undefined:config.crossIntelligence, clientProfile:profile })
+    : core;
+  const options = initialCore ? initialCore.subtotal - initialCore.breakdown[0].price : 0;
+  const optionCharge = Math.round(options*terms.launchEligibleAddonPercentOfList)/100;
+  const staffUnknown = Boolean(crew && (config.employees === null || setup?.initial !== config.locations));
+  const months = terms.launchCalendarMonths;
+  const launch = setup && config.billingCycle !== 'two_year_upfront' ? {
+    ...setup, months, optionCharge, staffUnknown,
+    credits: initialCore ? Math.floor(initialCore.aiCreditsTotal*terms.launchCreditGrantPercent/100) : null,
+    monthly: optionCharge + (staffUnknown ? 0 : employeeOverage),
+    total: Math.round((setup.fee + months*(optionCharge+(staffUnknown?0:employeeOverage)) + terms.paidCalendarMonths*monthly)*100)/100,
+  } : null;
   return {
-    core, crew, subtotal, monthly, annual: monthly * 12,
+    launch, core, crew, subtotal, monthly, annual: monthly * 12,
     averageMonthlyPerLocation: config.locations > 1 && !enterprise && !needsCrewSelection ? Math.round(monthly / config.locations * 100) / 100 : null,
     cadenceMonths, paymentAmount: monthly * cadenceMonths,
     discounts: net.discounts, implementation,

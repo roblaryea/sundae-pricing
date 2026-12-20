@@ -1,3 +1,4 @@
+import { activateOffer, resolveOffer } from '../lib/launchReview';
 import { useEffect, useState } from 'react';
 import { conceptSkus, corePackages, foresightAction, watchtower, crewSkus, crewBundles,
   billingDiscounts, billingTerms, volumeDiscounts, DISCOUNT_RULES, crossIntelligence, implementationClasses, IMPLEMENTATION_CLASS_ORDER, isRetiredCatalogId } from './pricing';
@@ -29,6 +30,7 @@ interface CatalogRow {
   setupFee?: number | null;
 }
 export interface CatalogVersion {
+  commercialPolicy?: { launchOffer?: typeof import('../lib/launchReview').terms | null };
   id: string; versionName: string; effectiveDate: string; isAuthoritative: boolean;
   volumeDiscountTiers?: { minLocations: number; maxLocations: number | null; discountPercent: number }[];
   maxCombinedDiscountPercent?: number;
@@ -146,6 +148,10 @@ export function resolvePricingCatalogUrl(options?: {
   hostname?: string;
   origin?: string;
 }) {
+  // Production estimates always use the public quote service. Environment
+  // overrides for app billing must not send new buyers to legacy contract rates.
+  const host = options?.hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '');
+  if (host === 'pricing.sundae.io') return 'https://pricing.sundae.io/api/pricing/catalog/active';
   const baseUrl = resolvePricingCatalogBaseUrl(options);
   return baseUrl ? `${baseUrl}/api/pricing/catalog/active` : null;
 }
@@ -312,7 +318,10 @@ function setState(patch: Partial<LivePricingState>) {
 }
 
 export function applyLiveCatalogValues(data: LiveCatalogResponse) {
+  const offer = resolveOffer(data);
+  data = offer.data;
   const n = validatePublishedCatalog(data);
+  activateOffer(offer.policy);
   volumeDiscounts.tiers = structuredClone(referencePolicies.volume);
   DISCOUNT_RULES.maxDiscountPercent = referencePolicies.ceiling;
   Object.assign(crossIntelligence.pro, structuredClone(referencePolicies.cross));

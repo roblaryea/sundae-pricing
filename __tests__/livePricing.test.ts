@@ -87,3 +87,8 @@ describe('Live pricing catalog normalization (price book v1.7)', () => {
     expect(normalized.foresightAction).toBeNull();
   });
 });
+
+it('uses the new-agreement pricing proxy even with a legacy app environment override', () => {
+  expect(resolvePricingCatalogUrl({hostname:'pricing.sundae.io',envBaseUrl:'https://app.sundaetech.ai'}))
+    .toBe('https://pricing.sundae.io/api/pricing/catalog/active');
+});

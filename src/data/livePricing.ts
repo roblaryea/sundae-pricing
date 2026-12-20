@@ -148,6 +148,10 @@ export function resolvePricingCatalogUrl(options?: {
   hostname?: string;
   origin?: string;
 }) {
+  // Production estimates always use the public quote service. Environment
+  // overrides for app billing must not send new buyers to legacy contract rates.
+  const host = options?.hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '');
+  if (host === 'pricing.sundae.io') return 'https://pricing.sundae.io/api/pricing/catalog/active';
   const baseUrl = resolvePricingCatalogBaseUrl(options);
   return baseUrl ? `${baseUrl}/api/pricing/catalog/active` : null;
 }

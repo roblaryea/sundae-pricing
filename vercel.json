@@ -16,7 +16,7 @@
     },
     {
       "src": "/api/pricing/catalog/active",
-      "dest": "https://app.sundaetech.ai/api/pricing/catalog/active"
+      "dest": "https://www.sundae.io/api/pricing/catalog"
     },
     {
       "src": "/",
